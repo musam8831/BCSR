@@ -26,10 +26,17 @@ import org.pide.bcsr.core.policy.salahTimes
 import org.pide.bcsr.core.sensing.G2Signals
 import org.pide.bcsr.core.sensing.SensingCollector
 import org.pide.bcsr.core.sensing.hasUsageAccess
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
+
+/** ARC-04 `json` columns hold real JSON, so the export (FR-25) parses (T-M5-019 SN-04). NaN/Infinity become null (RFC 8259). */
+internal fun jsonOf(values: Map<String, Double>): String =
+    JsonObject(values.mapValues { (_, v) -> if (v.isFinite()) JsonPrimitive(v) else JsonNull }).toString()
 
 const val CHECK_IN_THRESHOLD = 0.6 // proposed default for FR-14; tuned against EP-001 S2 in the pilot
 const val DAILY_CAP = 4
@@ -77,13 +84,13 @@ class CheckInWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                 c.store.record(
                     "feature_window",
                     listOf("ts", "length_ms", "json", "gap_flag"),
-                    listOf(window.startMs, window.lengthMs, window.values.toString(), if (window.gapFlag) 1 else 0),
+                    listOf(window.startMs, window.lengthMs, jsonOf(window.values), if (window.gapFlag) 1 else 0),
                 )
                 val estimate = ColdStartRules().estimate(window)
                 c.store.record(
                     "state_estimate",
                     listOf("ts", "model_version", "json"),
-                    listOf(now, estimate.modelVersion, estimate.probs.mapKeys { it.key.id }.toString()),
+                    listOf(now, estimate.modelVersion, jsonOf(estimate.probs.mapKeys { it.key.id })),
                 )
                 val today = LocalDate.now().toString()
                 if (s.checkInDay != today) {
