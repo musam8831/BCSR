@@ -7,7 +7,7 @@ Criteria for **all 46 Must requirements** in SRS §5 (T-M1-005). Gherkin style (
 Given a fresh install, when onboarding reaches any permission, then a screen naming the signal, what is and is not collected, and why is shown before the system permission dialog, and declining leaves the app usable.
 
 **AC-FR-02 (check-in-only mode)** [T]
-Given the user declines Usage Access and activity permissions, when onboarding completes, then the home screen and check-ins work, recommendations are based on the check-in and time of day only, and no sensing service is scheduled.
+Given the user declines Usage Access and activity permissions, when onboarding completes, then the home screen and check-ins work, recommendations are based on the check-in and time of day only, and no sensing data is collected. A maintenance job (retention, export clean-up) may still run. Amended by CR-REQ-0005, 2026-12-12.
 
 **AC-FR-03 (app-usage events)** [T]
 Given Usage Access is granted, when the user opens and closes an app, then one event with package, category, start and end time (± 1 s) is stored, and nothing else about the app's content.

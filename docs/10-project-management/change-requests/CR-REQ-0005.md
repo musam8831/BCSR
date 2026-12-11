@@ -5,7 +5,7 @@
 | raised_by | AG-12 (review of T-M5-009, PR #43) |
 | task_id | T-M5-009 |
 | routed | AG-00 → AG-02 → Project Lead |
-| status | Open |
+| status | Accepted 2026-12-12 by the Project Lead, proposed text, in chat: "accept CR-REQ-0005 and the carries; merge 43". AC-FR-02 amended in the same PR |
 
 **Gap.** AC-FR-02 says that when the user declines Usage Access and activity permissions, "no sensing service is scheduled". In the app, one worker (`CheckInWorker`) does three jobs: the daily retention, the purge of old exports, and sensing. It is scheduled at the end of onboarding whatever the user chose.
 
