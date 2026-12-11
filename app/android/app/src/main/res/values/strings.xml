@@ -10,9 +10,9 @@
     <string name="how_title">How it works</string>
     <string name="how_body">BCSR asks how you are, never tells you how you feel. It never reads messages, what you type, or what is on your screen. Everything stays on your phone.</string>
     <string name="notif_title">Gentle reminders</string>
-    <string name="notif_body">BCSR can send a short check-in now and then. It never sends one during quiet hours or around Salah times, and never names a feeling on the lock screen.</string>
+    <string name="notif_body">BCSR can send a short check-in now and then. It never sends one during quiet hours or around Salah times, and never names a feeling on the lock screen. Reminders come only if you also allow app use times in the next step.</string>
     <string name="usage_title">App use times</string>
-    <string name="usage_body">BCSR reads which kinds of apps you use and when, to notice moments when a du\'a might help. It never reads messages, what you type, or what is on your screen. You can turn this off and still use check-ins.</string>
+    <string name="usage_body">BCSR records when your screen turns on and off, when you unlock your phone, and which kinds of apps you use, and when. Each app is kept as a coded ID, not its name. This helps BCSR notice moments when a du\'a might help. It never reads messages, what you type, or what is on your screen, and all of it stays on this phone. Allow opens your phone\'s Settings, where you turn on Usage Access for BCSR. If you choose Not now, you can still check in yourself, but BCSR will not send check-in reminders.</string>
     <string name="allow">Allow</string>
     <string name="not_now">Not now</string>
     <string name="next">Next</string>
@@ -83,7 +83,7 @@
     <string name="kept_raw">kept 30 days</string>
     <string name="kept_derived">kept 90 days</string>
     <string name="kept_until">kept until you delete it</string>
-    <string name="pause">Pause sensing</string>
+    <string name="pause">Pause sensing and reminders</string>
     <string name="export">Export my data</string>
     <string name="export_failed">Export did not finish. Please try again.</string>
     <string name="delete_all">Delete everything</string>

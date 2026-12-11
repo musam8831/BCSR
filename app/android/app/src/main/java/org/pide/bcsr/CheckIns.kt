@@ -38,6 +38,12 @@ import java.util.concurrent.TimeUnit
 internal fun jsonOf(values: Map<String, Double>): String =
     JsonObject(values.mapValues { (_, v) -> if (v.isFinite()) JsonPrimitive(v) else JsonNull }).toString()
 
+/**
+ * Sensing runs only with the disclosure accepted (AC-FR-02), while not paused (AC-FR-26: no new events until resume),
+ * and only for G2-enabled signals (D-016). The pause is a stored setting, so it survives a restart.
+ */
+internal fun shouldCollect(consented: Boolean, paused: Boolean): Boolean = consented && !paused && G2Signals.USAGE_AND_SCREEN
+
 const val CHECK_IN_THRESHOLD = 0.6 // proposed default for FR-14; tuned against EP-001 S2 in the pilot
 const val DAILY_CAP = 4
 
@@ -78,7 +84,7 @@ class CheckInWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                 s.lastRetentionMs = now
             }
             // T-M5-003: only G2 Conditional-enabled signals (FR-03/FR-04); no schedule if user declined sensing.
-            if (s.sensingConsented && hasUsageAccess(applicationContext) && G2Signals.USAGE_AND_SCREEN) {
+            if (shouldCollect(s.sensingConsented, s.paused) && hasUsageAccess(applicationContext)) {
                 SensingCollector.collect(applicationContext, c.store, now)
                 val window = SensingCollector.latestWindow(c.store, now)
                 c.store.record(
