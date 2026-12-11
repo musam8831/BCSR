@@ -60,14 +60,29 @@ class PrivacyUiTest {
         }
     }
 
-    /** AC-FR-02: with the disclosure declined, a real worker run stores no sensing events (retention still runs). */
+    private fun appops(mode: String) {
+        val ui = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand("appops set ${app.packageName} GET_USAGE_STATS $mode"))
+            .use { it.readBytes() } // wait for the command to finish
+    }
+
+    /**
+     * AC-FR-02: the user tapped Not now but then turned on Usage Access in Settings anyway. Even so, a real worker run
+     * stores no sensing events, because consent is checked first (AG-12 on PR #43). Retention still runs.
+     */
     @Test fun workerWithoutConsentStoresNoSensing() = kotlinx.coroutines.runBlocking {
         app.container!!.settings().sensingConsented = false
-        val result = androidx.work.testing.TestListenableWorkerBuilder<CheckInWorker>(app).build().doWork()
-        assertEquals(androidx.work.ListenableWorker.Result.success(), result)
-        val counts = app.container!!.store.counts()
-        assertEquals(0L, counts["usage_event"]); assertEquals(0L, counts["device_event"])
-        assertEquals(0L, counts["feature_window"]); assertEquals(0L, counts["state_estimate"])
+        appops("allow")
+        try {
+            assertTrue(org.pide.bcsr.core.sensing.hasUsageAccess(app)) // the access check alone would not stop it
+            val result = androidx.work.testing.TestListenableWorkerBuilder<CheckInWorker>(app).build().doWork()
+            assertEquals(androidx.work.ListenableWorker.Result.success(), result)
+            val counts = app.container!!.store.counts()
+            assertEquals(0L, counts["usage_event"]); assertEquals(0L, counts["device_event"])
+            assertEquals(0L, counts["feature_window"]); assertEquals(0L, counts["state_estimate"])
+        } finally {
+            appops("default")
+        }
     }
 
     /** AC-FR-26: the pause is stored, so it still holds when the store is opened again after a restart. */
