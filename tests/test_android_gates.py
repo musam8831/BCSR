@@ -17,6 +17,8 @@ EN = g.strings(g.APP / "res/values/strings.xml")
 UR = g.strings(g.APP / "res/values-ur/strings.xml")
 SRC = (g.APP / "java/org/pide/bcsr/MainActivity.kt").read_text(encoding="utf-8")
 CHK = (g.APP / "java/org/pide/bcsr/CheckIns.kt").read_text(encoding="utf-8")
+SENS = {p.relative_to(g.SENSING).as_posix(): p.read_text(encoding="utf-8") for p in sorted(g.SENSING.rglob("*.kt"))}
+APPKT = {g.MAIN_ACTIVITY: SRC, "main/java/org/pide/bcsr/CheckIns.kt": CHK}
 
 
 class AndroidGatesTest(unittest.TestCase):
@@ -159,6 +161,34 @@ class AndroidGatesTest(unittest.TestCase):
         hb = g.composable_body(SRC, "HelplineButtons")
         swapped = SRC.replace(hb, hb.replace("Purpose.EMERGENCY", "Purpose.TMP").replace("Purpose.MENTAL_HEALTH", "Purpose.EMERGENCY").replace("Purpose.TMP", "Purpose.MENTAL_HEALTH"))
         self.assertTrue(any("emergency number before" in f for f in g.ui_failures(EN, UR, swapped, CHK)))
+
+    def test_sensing_gates(self):
+        # T-M5-013: sensing stores hash + category only, FR-05 stays off, no location, disclosure first
+        self.assertEqual(g.sensing_failures(SENS, APPKT, SRC), [])
+        col = next(n for n in SENS if n.endswith("SensingCollector.kt"))
+        g2 = next(n for n in SENS if n.endswith("G2Signals.kt"))
+
+        def fails(sens=None, app=None, main=SRC):
+            return g.sensing_failures(sens or SENS, app or APPKT, main)
+
+        on = dict(SENS, **{g2: SENS[g2].replace("NOTIFICATION_COUNTS = false", "NOTIFICATION_COUNTS = true")})
+        self.assertTrue(any("NOTIFICATION_COUNTS" in f for f in fails(on)))
+        raw = dict(SENS, **{col: SENS[col].replace("packageHash(e.packageName, salt)", "e.packageName")})
+        self.assertTrue(any("raw package name" in f for f in fails(raw)))
+        extra = dict(SENS, **{col: SENS[col].replace('"package_hash", "category"', '"package_hash", "category", "package_name"')})
+        self.assertTrue(any("usage_event written with columns" in f for f in fails(extra)))
+        loc = dict(SENS, **{col: SENS[col].replace('"unlock_count" to', '"home_lat" to 0.0,\n            "unlock_count" to')})
+        self.assertTrue(any("names a location" in f for f in fails(loc)))
+        gps = dict(SENS, **{col: SENS[col] + "\nval m = ctx.getSystemService(LocationManager::class.java)"})
+        self.assertTrue(any("location API" in f for f in fails(gps)))
+        nl = dict(APPKT, **{"main/java/org/pide/bcsr/X.kt": "class X : NotificationListenerService()"})
+        self.assertTrue(any("NotificationListenerService" in f for f in fails(app=nl)))
+        # disclosure must come first, and the settings hand-off only from onboarding
+        body = g.composable_body(SRC, "Onboarding")
+        early = SRC.replace(body, body.replace("Title(stringResource(R.string.usage_title))", "Title(stringResource(R.string.app_name))"))
+        self.assertTrue(any("usage_title and usage_body before" in f for f in fails(main=early, app=dict(APPKT, **{g.MAIN_ACTIVITY: early}))))
+        stray = dict(APPKT, **{"main/java/org/pide/bcsr/Y.kt": "fun y(c: Context) = c.startActivity(usageAccessSettingsIntent())"})
+        self.assertTrue(any("outside the onboarding" in f for f in fails(app=stray)))
 
     def test_notification_rules(self):
         self.assertEqual(g.ui_failures(EN, UR, SRC, CHK), [])

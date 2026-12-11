@@ -16,6 +16,17 @@ class GateCasesTest(unittest.TestCase):
         self.assertGreaterEqual(len(acs), 19)
         self.assertEqual(sorted(acs - covered), [])
 
+    def test_every_status_is_pass_or_named_pending(self):
+        # T-M5-013: Pass | Pass (emulator) | Pass (N/A) | Pending <blocker>; nothing waits on finished T-M5-003
+        rows = [l for l in (ROOT / "docs/08-testing/cases/TC-PR-SR-CR.md").read_text(encoding="utf-8").splitlines()
+                if l.startswith("| TC-")]
+        for r in rows:
+            tc, status = r.split("|")[1].strip(), r.strip().strip("|").split("|")[-1].strip()
+            self.assertRegex(status, r"^(Pass|Pending)\b", tc)
+            self.assertNotIn("T-M5-003", status, tc)
+            if "pending" in status.lower():
+                self.assertRegex(status.lower(), r"pending[^;]*?(t-m\d-\d{3}|m4)", tc)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -90,4 +90,4 @@ Every SRS module has an owning Gradle module; one owner per path (AGS-04).
 | `:core:policy` with a prayer-time library | `:core:policy` uses the Java edition of Adhan (`com.batoulapps.adhan:adhan:1.2.1`) | `adhan2` 0.0.7 needs Kotlin 2.4 and 0.0.6 needs Java 21 bytecode; the build is Kotlin 2.2 / JDK 17 |
 | Ed25519 via the platform | BouncyCastle `bcprov-jdk18on` | Android's Ed25519 needs API 33; min SDK is 28 |
 
-Modules: `:app`, `:core:data` (Android), and pure-Kotlin `:core:policy`, `:core:features`, `:core:inference`, `:core:recommender`, `:core:content`, `:core:safety` (JVM unit tests run in CI). `:core:sensing` follows G2 (T-M5-003).
+Modules: `:app`, `:core:data` and `:core:sensing` (Android), and pure-Kotlin `:core:policy`, `:core:features`, `:core:inference`, `:core:recommender`, `:core:content`, `:core:safety` (JVM unit tests run in CI). `:core:sensing` enabled under G2 Conditional go (D-016 / T-M5-003): FR-03/FR-04 on; FR-05 off; FR-06 optional.

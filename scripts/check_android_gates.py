@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = ROOT / "app/android/app/src/main"
+SENSING = ROOT / "app/android/core/sensing/src/main"
 SAF01 = ROOT / "docs/06-security-privacy-safety/safety/safety-pathway.md"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
@@ -30,7 +31,7 @@ FORBIDDEN_PERMISSIONS = {
     # (network only in the research module, behind PR-03 consent, AG-09 review) — never just delete it.
     "android.permission.INTERNET",
 }
-# Notification listener counts arrive with sensing (T-M5-003); until then any binding is a regression.
+# FR-05 NotificationListener stays off under G2 Conditional go (D-016); any binding is a regression until a later Go.
 FORBIDDEN_BINDINGS = {"android.permission.BIND_ACCESSIBILITY_SERVICE", "android.permission.BIND_INPUT_METHOD",
                       "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"}
 # TH-06: lock-screen text must not name a feeling (English and Urdu).
@@ -58,6 +59,10 @@ SAFETY_DISPATCH = re.compile(r"^\s*Screen\.Safety -> SafetyScreen\(c, go\)\s*$")
 # R-2: the persistent help control is hidden only on the safety screen itself; this guard never opens the pathway
 SAFETY_GUARD = re.compile(r"^\s*if \(screen != Screen\.Safety\)\s*$")
 SAFETY_DEF = re.compile(r"^private fun SafetyScreen\(")
+# T-M5-013 sensing gates (PR-01, PR-04, TH-09, D-016): what :core:sensing may store and what it must never touch
+USAGE_EVENT_COLUMNS = {"ts", "ts_end", "package_hash", "category"}
+LOCATION_API = re.compile(r"LocationManager|FusedLocation|getLastLocation|\blatitude\b|\blongitude\b")
+LOCATION_WORD = {"lat", "lng", "lon", "latitude", "longitude", "location", "gps", "coord", "coords", "city"}
 MAIN_ACTIVITY = "main/java/org/pide/bcsr/MainActivity.kt"  # the only file allowed to hold the dispatch
 SAFETY_INTENT =re.compile(r'putExtra\(\s*"[^"]*safety|EXTRA_\w*SAFETY', re.I)
 SCREEN_CAPTURE = re.compile(r"MediaProjection|createScreenCaptureIntent")
@@ -189,6 +194,50 @@ def source_failures(sources):
     return fails
 
 
+def sensing_failures(sensing_sources, app_sources, main_activity_src):
+    """T-M5-013: sensing writes only hash + category, no FR-05 listener, no location; disclosure before Usage Access."""
+    fails = []
+    sensing = {n: without_comments(s) for n, s in sensing_sources.items()}
+    product = {**sensing, **{n: without_comments(s) for n, s in app_sources.items()}}
+    g2 = "".join(s for s in sensing.values() if "object G2Signals" in s)
+    if not re.search(r"\bNOTIFICATION_COUNTS\s*=\s*false\b", g2):
+        fails.append("G2Signals.NOTIFICATION_COUNTS must be false (FR-05 off, D-016)")
+    for name, src in product.items():
+        if "NotificationListenerService" in src:
+            fails.append(f"{name}: NotificationListenerService in product source (FR-05 off, D-016, TC-PR-01d)")
+    for name, src in sensing.items():
+        if LOCATION_API.search(src):
+            fails.append(f"{name}: location API in sensing (AC-PR-04)")
+        for line in src.splitlines():
+            # TH-09: a package name reaches storage only through packageHash() (or is used to look up its category)
+            if any(k in line for k in ("record(", "putSetting(", "listOf(")):
+                bare = re.sub(r"(packageHash|appCategory)\([^()]*\)", "", line)
+                if "packageName" in bare:
+                    fails.append(f"{name}: raw package name stored (TH-09, AC-PR-01): {line.strip()}")
+    cols = re.findall(r'record\(\s*"usage_event",\s*listOf\(([^)]*)\)', "".join(sensing.values()), re.S)
+    if not cols:
+        fails.append("sensing writes no usage_event rows the gate can check (TC-PR-01d)")
+    for c in cols:
+        names = set(re.findall(r'"([a-z_]+)"', c))
+        if not names <= USAGE_EVENT_COLUMNS:
+            fails.append(f"usage_event written with columns {sorted(names - USAGE_EVENT_COLUMNS)} (hash + category only, AC-PR-01)")
+    keys = set(re.findall(r'"([a-z_]+)" to ', "".join(s for n, s in sensing.items() if "SensingCollector" in n)))
+    if not keys:
+        fails.append("no feature-window keys found in SensingCollector (TC-PR-04c)")
+    for k in sorted(keys):
+        if LOCATION_WORD & set(k.split("_")):
+            fails.append(f"feature_window key {k} names a location (AC-PR-04, TC-PR-04c)")
+    # TC-PR-05 (automated part): the disclosure text is shown before the Usage Access settings hand-off
+    onboarding = without_comments(composable_body(main_activity_src, "Onboarding") or "")
+    t, b, i = (onboarding.find(x) for x in ("R.string.usage_title", "R.string.usage_body", "usageAccessSettingsIntent("))
+    if not (0 <= t < i and 0 <= b < i):
+        fails.append("Onboarding must show usage_title and usage_body before the Usage Access settings hand-off (AC-PR-05, SPK-02)")
+    hand_offs = sum(s.count("usageAccessSettingsIntent(") for n, s in app_sources.items())
+    if hand_offs != onboarding.count("usageAccessSettingsIntent("):
+        fails.append("Usage Access settings opened outside the onboarding disclosure step (AC-PR-05)")
+    return fails
+
+
 def ui_failures(en, ur, main_activity_src, checkins_src):
     fails = []
     for lang, table in (("en", en), ("ur", ur)):
@@ -247,7 +296,9 @@ def main(argv=None):
     # every source set (main, debug, release; java/ and kotlin/), keyed by path so same-named files both count
     kt = {f.relative_to(APP.parent).as_posix(): f.read_text(encoding="utf-8") for f in sorted(APP.parent.rglob("*.kt"))
           if f.relative_to(APP.parent).parts[0] not in ("test", "androidTest")}
+    sens = {f.relative_to(SENSING).as_posix(): f.read_text(encoding="utf-8") for f in sorted(SENSING.rglob("*.kt"))}
     fails += extraction_failures(rules) + copy_failures(saf, en, ur) + ui_failures(en, ur, src, chk) + source_failures(kt)
+    fails += sensing_failures(sens, kt, src)
     if fails:
         print("Android gate checks FAILED:\n" + "\n".join(fails))
         return 1

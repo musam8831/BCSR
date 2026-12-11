@@ -145,7 +145,17 @@ private fun Onboarding(c: AppContainer, done: () -> Unit) {
                 Button({ if (Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS) else step++ }) { Text(stringResource(R.string.allow)) }
                 OutlinedButton({ step++ }) { Text(stringResource(R.string.not_now)) }
             } }
-        3 -> { Title(stringResource(R.string.city_title)); Text(stringResource(R.string.city_body))
+        // FR-01 / SPK-02: Usage Access disclosure before the Settings hand-off (T-M5-003, D-016).
+        3 -> { Title(stringResource(R.string.usage_title)); Text(stringResource(R.string.usage_body))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({
+                    s.sensingConsented = true
+                    ctx.startActivity(org.pide.bcsr.core.sensing.usageAccessSettingsIntent())
+                    step++
+                }) { Text(stringResource(R.string.allow)) }
+                OutlinedButton({ s.sensingConsented = false; step++ }) { Text(stringResource(R.string.not_now)) }
+            } }
+        4 -> { Title(stringResource(R.string.city_title)); Text(stringResource(R.string.city_body))
             var city by remember { mutableStateOf(s.city) }
             City.entries.forEach { ci -> FilterChip(city == ci, { city = ci; s.city = ci }, { Text(ci.label) }) }
             Title(stringResource(R.string.asr_title))
