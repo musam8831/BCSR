@@ -9,6 +9,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) conve
 - D-015 / D-016: G1 and G2 **Conditional go** (Project Lead / Tech Lead). M4 still blocked on living scholar (T-M0-006). Spike protocols SPK-01/03/04/05 closed without fabricating ≥5-device rows (0 phones attached 2026-11-16).
 
 ### Changed
+- T-M5-009: fix for AC-FR-26. Pausing now stops sensing collection, not only check-ins (`shouldCollect`, `SensingGateTest`). New emulator tests: declining permissions leaves the app usable (AC-FR-01/02), the pause survives a restart, and delete-all returns to onboarding (AC-FR-25). Evidence: `TC-FR-01-02-25-26.md`.
 - Close-out (AG-16 HC-05, 2026-12-11):
   - **T-M5-013 Done:** every AC-PR/SR/CR has a case; the status rule now requires a named blocker after "Pending".
   - **T-M5-026 Done:** emulator evidence for TC-PR-02a, TC-PR-06b (age limits), TC-SR-01b (onboarding included) and TC-SR-01c; the rest stays with T-M5-014.
