@@ -60,6 +60,16 @@ class PrivacyUiTest {
         }
     }
 
+    /** AC-FR-02: with the disclosure declined, a real worker run stores no sensing events (retention still runs). */
+    @Test fun workerWithoutConsentStoresNoSensing() = kotlinx.coroutines.runBlocking {
+        app.container!!.settings().sensingConsented = false
+        val result = androidx.work.testing.TestListenableWorkerBuilder<CheckInWorker>(app).build().doWork()
+        assertEquals(androidx.work.ListenableWorker.Result.success(), result)
+        val counts = app.container!!.store.counts()
+        assertEquals(0L, counts["usage_event"]); assertEquals(0L, counts["device_event"])
+        assertEquals(0L, counts["feature_window"]); assertEquals(0L, counts["state_estimate"])
+    }
+
     /** AC-FR-26: the pause is stored, so it still holds when the store is opened again after a restart. */
     @Test fun pauseSurvivesRestart() {
         openPrivacy().use {
@@ -77,7 +87,7 @@ class PrivacyUiTest {
         openPrivacy().use {
             compose.onNodeWithText(s(R.string.delete_all)).performScrollTo().performClick()
             compose.onNodeWithText(s(R.string.continue_)).performClick()
-            compose.onNode(hasSetTextAction()).performTextInput("DELETE")
+            compose.onNode(hasSetTextAction()).performTextInput("delete ") // case and spaces ignored (AG-12)
             compose.onNode(hasText(s(R.string.delete_all)) and hasAnyAncestor(isDialog())).performClick()
             compose.onNodeWithText(s(R.string.welcome_title)).assertIsDisplayed()
         }

@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
@@ -370,8 +372,12 @@ private fun Privacy(c: AppContainer, go: (Screen) -> Unit, deleteAll: () -> Unit
         val kept = stringResource(when (table) { in Retention.RAW_TABLES -> R.string.kept_raw; in Retention.DERIVED_TABLES -> R.string.kept_derived; else -> R.string.kept_until })
         Text("$table: $n · $kept")
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.pause)); Switch(paused, { paused = it; c.settings().paused = it })
+    // one toggleable row, so TalkBack reads the label with the switch state (NFR-05, AG-12 on PR #43)
+    Row(
+        Modifier.fillMaxWidth().toggleable(paused, role = Role.Switch) { paused = it; c.settings().paused = it },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.pause)); Switch(paused, onCheckedChange = null)
     }
     OutlinedButton({
         scope.launch {
@@ -403,7 +409,8 @@ private fun Privacy(c: AppContainer, go: (Screen) -> Unit, deleteAll: () -> Unit
         AlertDialog(
             onDismissRequest = { confirm = 0 },
             text = { OutlinedTextField(typed, { typed = it }, label = { Text(stringResource(R.string.delete_confirm2)) }) },
-            confirmButton = { TextButton({ if (typed == "DELETE") { confirm = 0; deleteAll() } }) { Text(stringResource(R.string.delete_all)) } },
+            // enabled only when the word matches, ignoring case and spaces, so a near miss is visible, not silent
+            confirmButton = { TextButton({ confirm = 0; deleteAll() }, enabled = typed.trim().equals("DELETE", ignoreCase = true)) { Text(stringResource(R.string.delete_all)) } },
             dismissButton = { TextButton({ confirm = 0 }) { Text(stringResource(R.string.cancel)) } },
         )
     }
