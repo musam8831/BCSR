@@ -9,6 +9,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) conve
 - D-015 / D-016: G1 and G2 **Conditional go** (Project Lead / Tech Lead). M4 still blocked on living scholar (T-M0-006). Spike protocols SPK-01/03/04/05 closed without fabricating ≥5-device rows (0 phones attached 2026-11-16).
 
 ### Changed
+- T-M5-019 SN-04: `feature_window.json` and `state_estimate.json` now hold real JSON instead of Kotlin map text, so the data export (FR-25) parses. `StoredJsonTest` covers it. The content is unchanged.
 - T-M5-013: sensing privacy gates in `check_android_gates.py` (`sensing_failures`):
   - hash + category only in `usage_event`, never a raw package name;
   - FR-05 stays off (no NotificationListener);
