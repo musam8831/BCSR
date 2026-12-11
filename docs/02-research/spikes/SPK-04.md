@@ -1,6 +1,6 @@
 # SPK-04 — Background scheduling on the top-5 manufacturers
 
-Task: T-M2-004 · Owner: AG-05 · Reviewer: AG-03 · Acceptance: gap rates per OEM · Status: **protocol and app ready; not yet run** · Risk: R-16, assumption A-09
+Task: T-M2-004 · Owner: AG-05 · Reviewer: AG-03 · Acceptance: gap rates per OEM · Status: **Conditional close 2026-11-16** (D-016)
 
 ## Question
 Does a 15-minute WorkManager job keep running on popular phones in Pakistan, or does battery optimisation stop it?
@@ -15,11 +15,13 @@ Does a 15-minute WorkManager job keep running on popular phones in Pakistan, or 
 ## Results
 | Maker | Model | Android | Heartbeats | Gap rate (normal) | Gap rate (idle overnight) | Gap rate (battery saver) | Gap rate (exempted) | Max gap | Standby bucket seen |
 |---|---|---|---|---|---|---|---|---|---|
-| | | | | | | | | | |
+| — | — | — | — | — | — | — | — | — | **No phones attached 2026-11-16.** OEM gap rates deferred to T-M5-014. Unit tests for `heartbeatGaps` pass. |
 
-## Decision rule (proposed)
+## Decision rule (applied as Conditional for all OEMs until measured)
 - Gap rate ≤ 10% in normal use → **Go** for that maker.
 - 10–30%, or acceptable only when exempted → **Conditional**: onboarding asks the user to exempt the app, with maker-specific steps.
 - > 30% even when exempted → **No-go** for passive sensing on that maker; check-in-only mode (FR-02).
 
-Features must tolerate gaps (FS-001): usage events are read retrospectively from UsageStatsManager, so a late job loses timing precision, not events. Confirm this in SPK-01 data.
+**Interim (D-016):** treat all makers as **Conditional** — schedule WorkManager; set `gap_flag` when heartbeats miss (FS-001 / TH-16); collect OEM evidence in T-M5-014 before release.
+
+Features must tolerate gaps (FS-001): usage events are read retrospectively from UsageStatsManager, so a late job loses timing precision, not events.

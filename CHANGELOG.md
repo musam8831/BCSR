@@ -4,7 +4,21 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) conve
 
 ## [Unreleased]
 
+### Added
+- T-M5-003 / D-016: `:core:sensing` module — UsageStats collectors for FR-03/FR-04 (salted package hash + category only), G2 signal flags (FR-05 off, FR-06 optional), onboarding Usage Access disclosure, CheckInWorker pulls features and cold-start estimates when sensing is consented. Device OEM confirmation remains T-M5-014.
+- D-015 / D-016: G1 and G2 **Conditional go** (Project Lead / Tech Lead). M4 still blocked on living scholar (T-M0-006). Spike protocols SPK-01/03/04/05 closed without fabricating ≥5-device rows (0 phones attached 2026-11-16).
+
 ### Changed
+- T-M5-013: sensing privacy gates in `check_android_gates.py` (`sensing_failures`):
+  - hash + category only in `usage_event`, never a raw package name;
+  - FR-05 stays off (no NotificationListener);
+  - no location API or location-named feature keys;
+  - the Usage Access disclosure is shown before the Settings hand-off, which opens only from onboarding.
+
+  Negative test for each. New case TC-PR-01d. TC-PR-04c closed (gate + inspection). `test_gate_cases.py` now fails on a status that is not Pass or Pending <named blocker>.
+- T-M5-019 part 2 (sensing review): SN-01 fixed. The export no longer includes `pkg_salt`, which would have let a shared export reverse package hashes. SN-03 (package visibility) and SN-04 (Map text in the json columns) are scheduled with AG-11.
+- T-M5-002 Done: AC-PR-02 / AC-PR-06 evidenced by emulator `EncryptionTest` (T-M5-026); Tech Lead gate under D-013.
+- T-M2-001/003/004/005/013 and T-M1-014 Done under Conditional G1/G2.
 - Cleanup (no behaviour change): the unused `sentOn/markSent` (closes S-10) and `ContextState.byId` are deleted. Favourites use a one-row lookup per card instead of reading the whole table. Library search is remembered per query. Approved catalogue items are filtered once per load. `ts` indexes are added on the tables that retention cleans.
 - T-M5-026: new CI job `android-instrumented` runs the androidTest suites on an API 34 emulator. It covers store encryption, delete-all, corrupt-key recovery, retention, the export without safety use, and the safety UI: one tap from every screen, help above "safe for now", survives recreation, quiet check-in, Locked screen. Test-only dependencies. Real devices stay with T-M5-014.
 - UX-04 decisions (Project Lead, 2026-10-27, "go with that"): "I need help now" on every screen (R-2); a check-in during the 24 h quiet shows the signed Body line and the helplines (R-4); safety use is left out of the export (R-5); Urdu drafts for the entry labels, and the check-in label matches SAF-01 E1 (R-7); no follow-up (R-8). SAF-01 v1.2 signed by the Project Lead 2026-10-27 ("sign SAF-01 v1.2").

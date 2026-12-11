@@ -16,11 +16,17 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import org.pide.bcsr.core.data.BcsrStore
 import org.pide.bcsr.core.data.Retention
+import org.pide.bcsr.core.inference.ColdStartRules
 import org.pide.bcsr.core.inference.ContextState
 import org.pide.bcsr.core.inference.StateEstimate
 import org.pide.bcsr.core.policy.Decision
 import org.pide.bcsr.core.policy.TimingSettings
 import org.pide.bcsr.core.policy.decide
+import org.pide.bcsr.core.policy.salahTimes
+import org.pide.bcsr.core.sensing.G2Signals
+import org.pide.bcsr.core.sensing.SensingCollector
+import org.pide.bcsr.core.sensing.hasUsageAccess
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
@@ -50,30 +56,61 @@ fun mayPostCheckIn(
 }
 
 /**
- * Every 15 minutes: estimate the latest feature window and post a neutral check-in if [mayPostCheckIn] allows.
- * Until :core:sensing exists (T-M5-003, after G2) there are no feature windows, so this posts nothing.
+ * Every 15 minutes: collect sensing (T-M5-003), estimate the latest feature window, post a neutral check-in if allowed.
+ * If Usage Access was declined, sensing writes nothing and no passive estimate is produced (AC-FR-02).
  */
 class CheckInWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
-        // AC-PR-06: the daily retention job rides on this worker (T-M5-019 finding S-01)
         val c = (applicationContext as BcsrApp).container ?: return Result.success() // locked store: nothing to do
         val s = c.settings()
         val now = System.currentTimeMillis()
-        BcsrStore.purgeExports(java.io.File(applicationContext.cacheDir, "export"), now) // before retention, so retry() cannot skip it
+        BcsrStore.purgeExports(java.io.File(applicationContext.cacheDir, "export"), now)
         try {
             if (Retention.due(s.lastRetentionMs, now)) {
                 c.store.runRetention(now)
                 s.lastRetentionMs = now
             }
+            // T-M5-003: only G2 Conditional-enabled signals (FR-03/FR-04); no schedule if user declined sensing.
+            if (s.sensingConsented && hasUsageAccess(applicationContext) && G2Signals.USAGE_AND_SCREEN) {
+                SensingCollector.collect(applicationContext, c.store, now)
+                val window = SensingCollector.latestWindow(c.store, now)
+                c.store.record(
+                    "feature_window",
+                    listOf("ts", "length_ms", "json", "gap_flag"),
+                    listOf(window.startMs, window.lengthMs, window.values.toString(), if (window.gapFlag) 1 else 0),
+                )
+                val estimate = ColdStartRules().estimate(window)
+                c.store.record(
+                    "state_estimate",
+                    listOf("ts", "model_version", "json"),
+                    listOf(now, estimate.modelVersion, estimate.probs.mapKeys { it.key.id }.toString()),
+                )
+                val today = LocalDate.now().toString()
+                if (s.checkInDay != today) {
+                    s.checkInDay = today
+                    s.checkInsSentToday = 0
+                }
+                val salah = salahTimes(LocalDate.now(), s.city, asr = s.asr)
+                val localNow = LocalDateTime.now()
+                if (mayPostCheckIn(
+                        estimate, localNow, now, s.checkInsSentToday, salah,
+                        s.quietStart, s.quietEnd, s.paused, s.quietAfterSafetyUntil,
+                    )
+                ) {
+                    post(applicationContext)
+                    s.checkInsSentToday = s.checkInsSentToday + 1
+                }
+            }
         } catch (e: IllegalStateException) {
             return Result.retry() // store closed by a delete-all during this run
         }
-        return Result.success() // feature windows arrive with T-M5-003
+        return Result.success()
     }
 
     companion object {
         fun schedule(context: Context) = WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "check-in", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<CheckInWorker>(15, TimeUnit.MINUTES).build(),
+            "check-in", ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<CheckInWorker>(G2Signals.COLLECTION_INTERVAL_MINUTES, TimeUnit.MINUTES).build(),
         )
 
         /** Posts the check-in: a question, no feeling named, private on the lock screen (TH-06). */

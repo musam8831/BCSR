@@ -43,6 +43,7 @@ class RetentionTest {
 
     @Test fun exportLeavesOutSafetyUse() { // AG-10 R-5, SAF-01 v1.2 §1.5
         assertTrue(!exported("setting", "safety_count") && !exported("setting", "safety_until"))
+        assertTrue(!exported("setting", "pkg_salt")) // T-M5-019 SN-01: the salt would make package hashes reversible
         assertTrue(exported("setting", "city") && exported("label", "safety_count")) // only setting keys are filtered
     }
 

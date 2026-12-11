@@ -1,6 +1,6 @@
 # SPK-03 — Notification counts and activity recognition
 
-Task: T-M2-003 · Owner: AG-05 · Reviewer: AG-03 · Acceptance: verdict per signal · Status: **protocol and app ready; not yet run**
+Task: T-M2-003 · Owner: AG-05 · Reviewer: AG-03 · Acceptance: verdict per signal · Status: **Conditional close 2026-11-16** (D-016)
 
 ## Questions
 1. Can a NotificationListenerService count notifications per app category without reading content (FR-05, PR-01)?
@@ -15,13 +15,13 @@ Same phones as SPK-01, 24–48 h.
 ## Results
 | Device | Notification listener enabled | Notifications logged / sent (5) | Content fields present in CSV? (must be "no") | Walking detected | Vehicle detected | Still detected | Delay of transitions (approx.) | Notes |
 |---|---|---|---|---|---|---|---|---|
-| | | | | | | | | |
+| — | — | — | — | — | — | — | — | **No phones attached 2026-11-16.** Deferred to T-M5-014. |
 
-## Verdict
+## Verdict (Conditional — D-016)
 | Signal | Go / Conditional / No-go | Reason |
 |---|---|---|
-| Notification counts (FR-05) | | |
-| Activity state (FR-06) | | |
+| Notification counts (FR-05) | **Conditional (optional, off by default)** | SPK-02; Play treatment of NotificationListener unconfirmed. Product keeps `BIND_NOTIFICATION_LISTENER_SERVICE` forbidden in CI until a later Go. |
+| Activity state (FR-06) | **Conditional (optional)** | Policy Go (optional) in SPK-02, but SK-05 forbids device Go without evidence; enable only behind runtime permission + user opt-in. |
 
 ## Known risks
 - Notification access is a high-trust permission; Play policy treatment is in SPK-02 and must be confirmed before shipping FR-05.

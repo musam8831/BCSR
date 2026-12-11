@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PACKAGE_USAGE_STATS is a special Settings grant (FR-03/FR-04). No NotificationListener (FR-05 off, D-016).
+     ACTIVITY_RECOGNITION is optional (FR-06). No location / QUERY_ALL_PACKAGES (PR-04, SPK-02). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions"
+        xmlns:tools="http://schemas.android.com/tools" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+</manifest>

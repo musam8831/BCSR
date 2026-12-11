@@ -17,3 +17,4 @@ rootProject.name = "bcsr"
 include(":app")
 include(":core:policy", ":core:features", ":core:inference", ":core:recommender", ":core:content", ":core:safety")
 include(":core:data")
+include(":core:sensing")

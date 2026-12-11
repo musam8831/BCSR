@@ -3,7 +3,7 @@
 Task T-M5-019 · Reviewer: AG-09 (SK-09) · Gate: Tech Lead · Date: 2026-10-23 · **Status: part 1 of 3.**
 
 - **Part 1 (this document):** the content loader and the on-device store, which exist now.
-- **Part 2:** sensing, after T-M5-003.
+- **Part 2:** sensing — reviewed 2026-12-09, see "Part 2 — :core:sensing" below.
 - **Part 3:** the research backend, after T-M5-012.
 
 The task closes when all three parts are reviewed and every finding is fixed or accepted by the Tech Lead.
@@ -68,3 +68,32 @@ The task closes when all three parts are reviewed and every finding is fixed or 
 | S-10, S-11 (rest), S-13 | Scheduled with T-M5-003 / T-M5-008 / T-M5-020 | AG-09 | 2026-10-23 | this document |
 
 T-M5-019 stays In Progress until parts 2 (sensing, T-M5-003) and 3 (backend, T-M5-012) are reviewed.
+
+## Part 2 — :core:sensing (T-M5-019, 2026-12-09)
+
+**Scope.** This part covers the sensing code: `app/android/core/sensing/**` (`SensingCollector`, `PackageHash`, `Categories`, `UsageAccess`, `G2Signals`), its call from `CheckInWorker`, the Usage Access onboarding step, and the merged manifests.
+
+**Threats checked.** TH-01, TH-03, TH-09, TH-16 and TH-11 (flows F1–F3), plus PR-01 and PR-04 under the G2 Conditional go (D-016).
+
+The backend (part 3) is still pending T-M5-012. This part makes no backend findings.
+
+| ID | Severity | Area | Finding | Resolution |
+|---|---|---|---|---|
+| SN-01 | Medium | Export (TH-09) | The data export wrote the `pkg_salt` setting next to every `usage_event.package_hash`. Package names form a small, public set, so anyone holding a shared export could hash candidate names with the salt and learn which apps the user ran. That undoes the TH-09 mitigation. | **Fixed (T-M5-013 branch).** `pkg_salt` is added to `EXPORT_EXCLUDED_SETTINGS`, with a unit test in `RetentionTest.exportLeavesOutSafetyUse`. The hashes alone cannot be reversed without the salt, which stays only in the encrypted store and goes at delete-all. |
+| SN-02 | Low | Gate coverage (PR-01, PR-04) | Nothing stopped a later change from storing a raw package name, adding a column to `usage_event`, turning FR-05 on, or adding a location API to sensing. | **Fixed.** `check_android_gates.py` `sensing_failures` (TC-PR-01d, TC-PR-04c) has a negative test for each case. |
+| SN-03 | Low | Data quality (FR-07) | `appCategory()` calls `getApplicationInfo` for other apps. On Android 11+, package visibility hides most apps unless they are declared in `<queries>`, so most rows will read `unknown`. This is a quality issue, not a leak. | **Open: AG-11, with T-M5-014.** Measure the share of `unknown` on real devices. If it is high, add a narrow `<queries>` (launcher intent). **Never `QUERY_ALL_PACKAGES`**, which the gate forbids. |
+| SN-04 | Low | Data format (FR-25) | `feature_window.json` and `state_estimate.json` hold Kotlin `Map.toString()` text (`{k=v}`), not JSON as ARC-04 names them. The export stays readable, but a parser would fail. | **Open: AG-11.** Write real JSON with the kotlinx-serialization library already in `:app`. No privacy impact; the content was inspected for TC-PR-04c. |
+
+**Checked and found sound.**
+- The salt is 16 `SecureRandom` bytes per install, kept only in the encrypted store, and removed with delete-all.
+- `usage_event` stores `ts`, `ts_end`, `package_hash` and `category` only.
+- `device_event` stores only `SCREEN_ON`, `SCREEN_OFF` and `UNLOCK` with a time.
+- No network access: no INTERNET permission in any merged manifest.
+- Collection runs only when the user accepted the disclosure (`sensing_consent`), Usage Access is granted, and `G2Signals.USAGE_AND_SCREEN` is true.
+- FR-05 is off: `NOTIFICATION_COUNTS = false` and no `NotificationListenerService`, both gate-checked.
+- No location permission or API.
+- The heartbeat list is capped at 96 entries.
+- Raw and derived rows follow the 30/90-day retention (TC-PR-06).
+
+**Sign-off (part 2).** SN-01 and SN-02 are fixed in the T-M5-013 PR, pending AG-16 review. SN-03 and SN-04 are scheduled with AG-11. Tech Lead acceptance of SN-03 and SN-04 is still open. T-M5-019 stays In Progress until part 3 (backend, T-M5-012).
+

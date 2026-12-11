@@ -40,6 +40,7 @@ kotlin { jvmToolchain(17) }
 
 dependencies {
     implementation(project(":core:data"))
+    implementation(project(":core:sensing"))
     implementation(project(":core:features"))
     implementation(project(":core:inference"))
     implementation(project(":core:recommender"))

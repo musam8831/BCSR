@@ -54,6 +54,18 @@ class BcsrStore private constructor(private val context: Context, private val db
         db.rawQuery("SELECT COUNT(*) FROM $t", arrayOf<String>()).use { if (it.moveToFirst()) it.getLong(0) else 0L }
     }
 
+    /** Device events since [sinceMs] for feature extraction (T-M5-003 / FR-04). */
+    fun deviceEvents(sinceMs: Long): List<Pair<Long, String>> =
+        db.rawQuery("SELECT ts, type FROM device_event WHERE ts >= ? ORDER BY ts", arrayOf(sinceMs.toString())).use { c ->
+            buildList { while (c.moveToNext()) add(c.getLong(0) to c.getString(1)) }
+        }
+
+    /** Usage categories (not package names) since [sinceMs] for entropy (T-M5-003 / FR-03, PR-01). */
+    fun usageCategories(sinceMs: Long): List<String> =
+        db.rawQuery("SELECT category FROM usage_event WHERE ts >= ? ORDER BY ts", arrayOf(sinceMs.toString())).use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(0) ?: "unknown") }
+        }
+
     /** Daily retention job (ARC-04 §2): age limits first, then the 50 MB cap by dropping the oldest raw events. */
     fun runRetention(nowMs: Long) {
         Retention.deleteStatements(nowMs).forEach { (sql, cutoff) -> db.execSQL(sql, arrayOf<Any?>(cutoff)) }
@@ -171,7 +183,8 @@ internal fun isPermanentKeyFailure(e: Throwable): Boolean =
     }
 
 /** Settings left out of the user's export: a shared file must not reveal that or when the safety screen was opened (AG-10 R-5). */
-internal val EXPORT_EXCLUDED_SETTINGS = setOf("safety_count", "safety_until")
+// pkg_salt: with it, a shared export would let anyone reverse package_hash by trying known package names (TH-09, T-M5-019 SN-01)
+internal val EXPORT_EXCLUDED_SETTINGS = setOf("safety_count", "safety_until", "pkg_salt")
 
 /** Whether an export row is written; [firstColumn] is the `setting` key for that table. */
 internal fun exported(table: String, firstColumn: String?) = !(table == "setting" && firstColumn in EXPORT_EXCLUDED_SETTINGS)

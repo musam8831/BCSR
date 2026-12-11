@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Only notifications for now. Usage access, activity recognition and notification counts are added with
-         :core:sensing (T-M5-003) after G2, each behind its own disclosure (UX-01, SPK-02). No location permission (PR-04). -->
+    <!-- Notifications + Usage Access via :core:sensing (T-M5-003, G2 Conditional D-016). FR-05 NotificationListener stays off.
+         ACTIVITY_RECOGNITION merges from :core:sensing for optional FR-06. No location (PR-04). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application

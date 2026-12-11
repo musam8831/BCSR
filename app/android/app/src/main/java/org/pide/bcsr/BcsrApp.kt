@@ -118,4 +118,14 @@ class AppSettings(private val store: BcsrStore) {
     var lastRetentionMs: Long
         get() = store.setting("retention_at")?.toLongOrNull() ?: 0L
         set(v) = store.putSetting("retention_at", v.toString())
+    /** User accepted the Usage Access disclosure (FR-01 / SPK-02). Sensing still needs the Settings grant. */
+    var sensingConsented: Boolean
+        get() = store.setting("sensing_consent") == "1"
+        set(v) = store.putSetting("sensing_consent", if (v) "1" else "0")
+    var checkInDay: String
+        get() = store.setting("checkin_day") ?: ""
+        set(v) = store.putSetting("checkin_day", v)
+    var checkInsSentToday: Int
+        get() = store.setting("checkin_sent")?.toIntOrNull() ?: 0
+        set(v) = store.putSetting("checkin_sent", v.toString())
 }
