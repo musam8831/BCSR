@@ -18,4 +18,5 @@ Task: T-M5-016 · Owner: AG-15 · Gates: AG-09, Project Lead, Safety reviewer (P
 - [ ] `./gradlew :app:bundleRelease` on the release machine; upload to the internal track.
 - [ ] Full open-source licence notices in the app (MIT and BSD-3 notices, Apache-2.0 licence + NOTICE), generated from the SBOM, including transitive dependencies (AG-16 finding on PR #26)
 - [ ] Tanzil notice on the About screen matches the header of the imported Tanzil file (T-M4-002)
+- [ ] Urdu native-speaker check of the SAF-01 §4 copy (including the Locked strings) and of the entry labels `need_help` and `state_not_safe`, with the checker named (SAF-01 §4; deferred from T-M5-025)
 - [ ] G-Release decision recorded (AGENTS.md §7) before any production track.

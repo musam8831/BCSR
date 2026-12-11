@@ -22,7 +22,7 @@ class GateCasesTest(unittest.TestCase):
                 if l.startswith("| TC-")]
         for r in rows:
             tc, status = r.split("|")[1].strip(), r.strip().strip("|").split("|")[-1].strip()
-            self.assertRegex(status, r"^(Pass|Pending)\b", tc)
+            self.assertRegex(status, r"^(Pass|Pending \S+)", tc)  # a bare "Pending" names no blocker
             self.assertNotIn("T-M5-003", status, tc)
             if "pending" in status.lower():
                 self.assertRegex(status.lower(), r"pending[^;]*?(t-m\d-\d{3}|m4)", tc)

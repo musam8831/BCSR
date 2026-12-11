@@ -9,6 +9,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) conve
 - D-015 / D-016: G1 and G2 **Conditional go** (Project Lead / Tech Lead). M4 still blocked on living scholar (T-M0-006). Spike protocols SPK-01/03/04/05 closed without fabricating ≥5-device rows (0 phones attached 2026-11-16).
 
 ### Changed
+- Close-out (AG-16 HC-05, 2026-12-11):
+  - **T-M5-013 Done:** every AC-PR/SR/CR has a case; the status rule now requires a named blocker after "Pending".
+  - **T-M5-026 Done:** emulator evidence for TC-PR-02a, TC-PR-06b (age limits), TC-SR-01b (onboarding included) and TC-SR-01c; the rest stays with T-M5-014.
+  - **T-M5-025 Done:** S-06 closed. Deferred: real-device evidence (T-M5-014) and the Urdu native-speaker check, now on the release checklist.
 - T-M5-019 SN-04: new `feature_window.json` and `state_estimate.json` rows hold real JSON instead of Kotlin map text, so the data export (FR-25) parses; non-finite values are written as null. Older rows keep the old format until retention removes them (≤ 90 days). `StoredJsonTest` covers it. The content is unchanged.
 - T-M5-013: sensing privacy gates in `check_android_gates.py` (`sensing_failures`):
   - hash + category only in `usage_event`, never a raw package name;
