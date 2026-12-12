@@ -17,6 +17,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) conve
 - D-015 / D-016: G1 and G2 **Conditional go** (Project Lead / Tech Lead). M4 still blocked on living scholar (T-M0-006). Spike protocols SPK-01/03/04/05 closed without fabricating ≥5-device rows (0 phones attached 2026-11-16).
 
 ### Changed
+- T-M5-010 Done (2026-12-12): AG-12 round 2 passed; emulator job 19/19 on PR #45 (`fe2050c`). Carries named in `TC-FR-13-14-18-20.md`.
 - T-M5-009 Done (2026-12-12): AG-12 review passed. The Project Lead accepted CR-REQ-0005 (AC-FR-02 now says "no sensing data is collected") and carried AC-PR-03/05 to T-M5-012/T-M5-017, in chat: "accept CR-REQ-0005 and the carries; merge 43".
 - T-M5-009, from the AG-12 review:
   - The Usage Access disclosure now names everything collected (screen on/off and unlock times, app category, coded app ID). It says the data stays on the phone, that Allow opens Settings, and that declining means no reminders.
