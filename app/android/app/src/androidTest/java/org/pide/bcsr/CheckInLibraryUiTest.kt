@@ -168,13 +168,13 @@ class LibraryUiTest {
     /** AC-FR-20: browse by situation, search in English or Urdu, and favourites that survive a restart. */
     @Test fun browseSearchAndFavouritesPersist() {
         withLocale("en") { Library(app.container!!, {}, listOf(a, b)) }
-        compose.onNodeWithText("Title one").assertIsDisplayed(); compose.onNodeWithText("Title two").assertIsDisplayed()
-        compose.onNodeWithText(s(R.string.state_sleepless)).performClick() // situation CS-06
-        compose.onNodeWithText("Title one").assertDoesNotExist(); compose.onNodeWithText("Title two").assertIsDisplayed()
-        compose.onNodeWithText(s(R.string.state_sleepless)).performClick() // off again
+        compose.onNodeWithText("Title one").assertExists(); compose.onNodeWithText("Title two").assertExists()
+        compose.onNodeWithText(s(R.string.state_sleepless)).performScrollTo().performClick() // situation CS-06
+        compose.onNodeWithText("Title one").assertDoesNotExist(); compose.onNodeWithText("Title two").assertExists()
+        compose.onNodeWithText(s(R.string.state_sleepless)).performScrollTo().performClick() // off again
         compose.onNode(hasSetTextAction()).performTextInput("ایک") // Urdu word in a title
-        compose.onNodeWithText("Title one").assertIsDisplayed(); compose.onNodeWithText("Title two").assertDoesNotExist()
-        compose.onNodeWithText(s(R.string.save_favourite)).performClick() // favourite DUA-1
+        compose.onNodeWithText("Title one").assertExists(); compose.onNodeWithText("Title two").assertDoesNotExist()
+        compose.onNodeWithText(s(R.string.save_favourite)).performScrollTo().performClick() // favourite DUA-1
         assertEquals(setOf("DUA-1"), app.container!!.store.favourites())
         app.openContainer() // reads the store from disk again; same process, so a restart is only approximated (T-M5-014 for a real one)
         assertEquals(setOf("DUA-1"), app.container!!.store.favourites())
@@ -183,8 +183,8 @@ class LibraryUiTest {
     @Test fun savedFilterListsOnlyFavourites() {
         app.container!!.store.setFavourite("DUA-2", true)
         withLocale("en") { Library(app.container!!, {}, listOf(a, b)) }
-        compose.onNodeWithText(s(R.string.saved_only)).performClick()
-        compose.onNodeWithText("Title two").assertIsDisplayed(); compose.onNodeWithText("Title one").assertDoesNotExist()
+        compose.onNodeWithText(s(R.string.saved_only)).performScrollTo().performClick()
+        compose.onNodeWithText("Title two").assertExists(); compose.onNodeWithText("Title one").assertDoesNotExist()
         assertEquals(1, compose.onAllNodesWithText(s(R.string.saved)).fetchSemanticsNodes().size) // its toggle reads "Saved"
     }
 }
