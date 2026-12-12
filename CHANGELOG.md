@@ -5,6 +5,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) conve
 ## [Unreleased]
 
 ### Added
+- T-M5-008 (In Review, AG-14): emulator test `QuietGateUiTest` (TC-FR-21-04) drives the real notification path with Adhan Salah times. The gate and the notification now sit in one function, `postCheckInIfAllowed`, called by `CheckInWorker`. A check-in now counts toward the daily cap and the minimum gap only if it was really shown (before, it also counted when the notification permission was missing). Not closed: `CR-REQ-0001` (the Project Lead decides when to drop instead of defer; the 48 h rule stays labelled as proposed) and the real-phone run (T-M5-014).
 - T-M5-010 (check-in and recommendation card; In Review, AG-12):
   - A check-in now saves in 3 taps (AC-FR-13): mood, energy, then a context chip or Skip. Skip stores no tag instead of a guessed "calm".
   - The check-in notification opens the check-in, not Home.
