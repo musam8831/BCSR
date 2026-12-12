@@ -4,7 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.assertIsDisplayed
@@ -113,8 +117,8 @@ class CheckInUiTest {
     @Test fun notificationWhileOpenShowsCheckIn() {
         ActivityScenario.launch(MainActivity::class.java).use { sc ->
             compose.onNodeWithText(s(R.string.how_am_i)).assertIsDisplayed()
-            sc.onActivity { it.startActivity(Intent(app, MainActivity::class.java).putExtra(EXTRA_OPEN_CHECK_IN, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            compose.onNodeWithText(s(R.string.checkin_title)).assertIsDisplayed()
+            sc.onActivity { it.startActivity(Intent(app, MainActivity::class.java).putExtra(EXTRA_OPEN_CHECK_IN, true)) } // singleTop → onNewIntent
+            compose.waitUntil(5_000) { runCatching { compose.onNodeWithText(s(R.string.checkin_title)).assertIsDisplayed() }.isSuccess }
         }
     }
 
@@ -142,7 +146,8 @@ class LibraryUiTest {
 
     private fun withLocale(tag: String, content: @androidx.compose.runtime.Composable () -> Unit) = compose.setContent {
         val cfg = Configuration(LocalConfiguration.current).apply { setLocale(Locale.forLanguageTag(tag)) }
-        CompositionLocalProvider(LocalConfiguration provides cfg) { MaterialTheme { content() } }
+        // a Column, as BcsrUi has: bare siblings would overlap and a click would hit the wrong one
+        CompositionLocalProvider(LocalConfiguration provides cfg) { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { content() } } }
     }
 
     /** AC-FR-18: Arabic, labelled transliteration, translation with its source, and the reference from the catalogue fields. */
