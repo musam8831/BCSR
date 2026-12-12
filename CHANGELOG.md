@@ -5,6 +5,14 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) conve
 ## [Unreleased]
 
 ### Added
+- T-M5-010 (check-in and recommendation card; In Review, AG-12):
+  - A check-in now saves in 3 taps (AC-FR-13): mood, energy, then a context chip or Skip. Skip stores no tag instead of a guessed "calm".
+  - The check-in notification opens the check-in, not Home.
+  - No new check-in within 120 minutes of the last one (AC-FR-14; `MIN_GAP_MINUTES`, a proposed default tuned in the pilot).
+  - The item card shows the translation and title in the app language (Urdu or English), labels the transliteration as an aid, shows the translation source, and builds the reference in one place (`referenceString`; a single ayah reads "2:255").
+  - The Library browses by situation, searches English or Urdu titles, and has a "Saved items" filter (AC-FR-20; `browse`, `BcsrStore.favourites`).
+  - Tests: `CheckInGateTest`, `CatalogueTest` (JVM, pass); `CheckInUiTest`, `LibraryUiTest` (emulator; first run is the CI job). Cases in `TC-FR-13-14-18-20.md`. The code stays in `:app`, as for T-M5-009, not in separate `feature/` modules.
+  - Carried, not closed: the naskh font and right-to-left check on a device (T-M5-014); Urdu strings for the new copy fall back to English until T-M5-020; audio (FR-19) and the dhikr counter (FR-22) have no AC and are not built.
 - T-M5-003 / D-016: `:core:sensing` module — UsageStats collectors for FR-03/FR-04 (salted package hash + category only), G2 signal flags (FR-05 off, FR-06 optional), onboarding Usage Access disclosure, CheckInWorker pulls features and cold-start estimates when sensing is consented. Device OEM confirmation remains T-M5-014.
 - D-015 / D-016: G1 and G2 **Conditional go** (Project Lead / Tech Lead). M4 still blocked on living scholar (T-M0-006). Spike protocols SPK-01/03/04/05 closed without fabricating ≥5-device rows (0 phones attached 2026-11-16).
 

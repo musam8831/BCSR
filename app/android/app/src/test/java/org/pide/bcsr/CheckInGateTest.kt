@@ -14,8 +14,8 @@ class CheckInGateTest {
     private val salah = listOf("05:10", "12:05", "15:30", "17:20", "18:45").map(LocalTime::parse)
     private fun est(top: ContextState, p: Double) =
         StateEstimate(ContextState.PASSIVE.associateWith { if (it == top) p else (1 - p) / 5 }, "t")
-    private fun gate(e: StateEstimate?, h: Int, m: Int = 0, sent: Int = 0, paused: Boolean = false, safetyUntil: Long = 0, nowMs: Long = 1_000) =
-        mayPostCheckIn(e, day.atTime(h, m), nowMs, sent, salah, LocalTime.of(23, 0), LocalTime.of(6, 0), paused, safetyUntil)
+    private fun gate(e: StateEstimate?, h: Int, m: Int = 0, sent: Int = 0, paused: Boolean = false, safetyUntil: Long = 0, nowMs: Long = 1_000, lastMs: Long = 0) =
+        mayPostCheckIn(e, day.atTime(h, m), nowMs, sent, salah, LocalTime.of(23, 0), LocalTime.of(6, 0), paused, safetyUntil, lastMs)
 
     @Test fun confidentNonCalmEstimateAtFreeTimeIsAllowed() = assertTrue(gate(est(ContextState.SLEEPLESS, 0.8), 10))
 
@@ -29,6 +29,14 @@ class CheckInGateTest {
         assertFalse(gate(est(ContextState.WORRY, 0.8), 23, 30))
         assertFalse(gate(est(ContextState.WORRY, 0.8), 12, 10))
         assertFalse(gate(est(ContextState.WORRY, 0.8), 10, sent = DAILY_CAP))
+    }
+
+    /** AC-FR-14: no check-in within N minutes of the last one. */
+    @Test fun minimumGapSincePreviousCheckInBlocks() {
+        val now = 10 * 3_600_000L
+        val gapMs = MIN_GAP_MINUTES * 60_000
+        assertFalse(gate(est(ContextState.WORRY, 0.8), 10, nowMs = now, lastMs = now - gapMs + 1))
+        assertTrue(gate(est(ContextState.WORRY, 0.8), 10, nowMs = now, lastMs = now - gapMs))
     }
 
     @Test fun pausedOrAfterSafetyScreenBlocks() {

@@ -106,10 +106,28 @@ class CatalogueRepository(private val verifier: BundleVerifier) {
 
     fun approvedItemsFor(stateId: String): List<CatalogueItem> = approvedItems().filter { stateId in it.states }
 
-    fun search(query: String): List<CatalogueItem> {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) return approvedItems()
-        return approvedItems().filter { item -> listOf("en", "ur").any { item.text("title", it)?.lowercase()?.contains(q) == true } }
+    /** FR-20: approved items by situation, by an English or Urdu word in the title, and/or from the favourites. */
+    fun browse(query: String = "", stateId: String? = null, favourites: Set<String>? = null): List<CatalogueItem> =
+        approvedItems().browse(query, stateId, favourites)
+}
+
+fun List<CatalogueItem>.browse(query: String = "", stateId: String? = null, favourites: Set<String>? = null): List<CatalogueItem> {
+    val q = query.trim().lowercase()
+    return filter { item ->
+        (stateId == null || stateId in item.states) &&
+            (favourites == null || item.id in favourites) &&
+            (q.isEmpty() || listOf("en", "ur").any { item.text("title", it)?.lowercase()?.contains(q) == true })
+    }
+}
+
+/** AC-FR-18: the reference exactly as the catalogue fields give it; a single ayah is "2:255", a range "2:255–257". */
+fun CatalogueItem.referenceString(): String {
+    val r = json["reference"] as? JsonObject ?: return ""
+    fun f(k: String) = r[k]?.jsonPrimitive?.contentOrNull.orEmpty()
+    return if (f("kind") == "quran") {
+        "Qur'an ${f("surah")}:${f("ayah_from")}" + if (f("ayah_to") != f("ayah_from")) "–${f("ayah_to")}" else ""
+    } else {
+        "${f("collection")} ${f("number")} (${f("numbering_system")}) · ${f("grading")}, ${f("grader")}"
     }
 }
 

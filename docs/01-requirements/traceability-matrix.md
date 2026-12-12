@@ -18,14 +18,14 @@ Coverage: 57 requirements, 46 Must, all with stories and Must ACs.
 | FR-10 | M | US-03 | AC-FR-10 | ADR-0003, data-flow §Inference | T-M2-006 | `ColdStartRulesTest` (6 states, sums to 1) | Baseline |
 | FR-11 | M | US-14 | AC-FR-11 | SRS §3 MOD-SI | T-M2-009 | `ColdStartRulesTest` (null z before baseline) | Baseline |
 | FR-12 | S | US-14 | — | SRS §3 MOD-SI | T-M2-009 | — (from M2, T-M2-012) | Baseline |
-| FR-13 | M | US-15 | AC-FR-13 | SRS §3 MOD-EM | T-M2-009 | — (from M2, T-M2-012) | Baseline |
+| FR-13 | M | US-15 | AC-FR-13 | SRS §3 MOD-EM | T-M2-009 | `CheckInUiTest` (`:app`, emulator) | Baseline |
 | FR-14 | M | US-03, US-04 | AC-FR-14 | data-flow §Check-in | T-M1-005 | `CheckInGateTest` (`:app`) | Baseline |
 | FR-15 | M | US-23 | AC-FR-15 | ADR-0004, content-schema | T-M2-008 | TC-FR-15-01..03 `tests/test_build_catalogue_bundle.py` (build side); TC-FR-15-04 `RecommenderTest` (10,000 contexts) | Baseline |
 | FR-16 | M | US-03, US-07 | AC-FR-16 | SRS §3 MOD-RE | T-M2-009 | `RecommenderTest` (feedback lowers selection) | Baseline |
 | FR-17 | S | US-16 | — | SRS §3 MOD-RE | T-M2-009 | `RecommenderTest` (24 h no-repeat) | Baseline |
-| FR-18 | M | US-05 | AC-FR-18 | content-schema | T-M1-010 | — (from M2, T-M2-012) | Baseline |
+| FR-18 | M | US-05 | AC-FR-18 | content-schema | T-M1-010 | `LibraryUiTest`, `CatalogueTest` (`:app`, `:core:content`) | Baseline |
 | FR-19 | C | US-06 | — | SRS §3 MOD-CC | T-M2-009 | — (from M2, T-M2-012) | Baseline |
-| FR-20 | M | US-16 | AC-FR-20 | SRS §3 MOD-CC | T-M2-009 | — (from M2, T-M2-012) | Baseline |
+| FR-20 | M | US-16 | AC-FR-20 | SRS §3 MOD-CC | T-M2-009 | `LibraryUiTest`, `CatalogueTest` (`:app`, `:core:content`) | Baseline |
 | FR-21 | M | US-03, US-10 | AC-FR-21 | component-architecture §Notifier | T-M1-005 | TC-FR-21-01..03 `:core:policy` tests; `SalahTest`, `CheckInGateTest`; TC-FR-21-04 on device pending | Baseline |
 | FR-22 | S | US-17 | — | SRS §3 MOD-NT | T-M2-009 | — (from M2, T-M2-012) | Baseline |
 | FR-23 | S | US-11 | — | SRS §3 MOD-IN | T-M2-009 | — (from M2, T-M2-012) | Baseline |

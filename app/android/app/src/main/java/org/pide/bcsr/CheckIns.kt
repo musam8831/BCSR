@@ -46,10 +46,13 @@ internal fun shouldCollect(consented: Boolean, paused: Boolean): Boolean = conse
 
 const val CHECK_IN_THRESHOLD = 0.6 // proposed default for FR-14; tuned against EP-001 S2 in the pilot
 const val DAILY_CAP = 4
+const val MIN_GAP_MINUTES = 120L // proposed default for the "N minutes" of AC-FR-14; tuned against EP-001 S2 in the pilot
+/** Extra on the notification intent: open the check-in, not Home (UX-02). */
+const val EXTRA_OPEN_CHECK_IN = "open_check_in"
 
 /**
  * Whether a check-in may be posted now (FR-14, FR-21, SAF-01 §3). Pure, so it is unit-tested.
- * No prompt for a calm estimate, below the threshold, while paused, or within 24 h after the safety screen.
+ * No prompt for a calm estimate, below the threshold, while paused, within [MIN_GAP_MINUTES] of the last one, or within 24 h after the safety screen.
  */
 fun mayPostCheckIn(
     estimate: StateEstimate?,
@@ -61,8 +64,10 @@ fun mayPostCheckIn(
     quietEnd: LocalTime,
     paused: Boolean,
     quietAfterSafetyUntil: Long,
+    lastCheckInMs: Long = 0,
 ): Boolean {
     if (estimate == null || paused || nowMs < quietAfterSafetyUntil) return false
+    if (lastCheckInMs > 0 && nowMs - lastCheckInMs < MIN_GAP_MINUTES * 60_000) return false // 0 = none yet
     val top = estimate.top
     if (top == ContextState.CALM || estimate.probs.getValue(top) < CHECK_IN_THRESHOLD) return false
     return decide(now, sentToday, salah, TimingSettings(quietStart, quietEnd, salahBufferMinutes = 15, dailyCap = DAILY_CAP)) == Decision.Allow
@@ -107,11 +112,12 @@ class CheckInWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                 val localNow = LocalDateTime.now()
                 if (mayPostCheckIn(
                         estimate, localNow, now, s.checkInsSentToday, salah,
-                        s.quietStart, s.quietEnd, s.paused, s.quietAfterSafetyUntil,
+                        s.quietStart, s.quietEnd, s.paused, s.quietAfterSafetyUntil, s.lastCheckInMs,
                     )
                 ) {
                     post(applicationContext)
                     s.checkInsSentToday = s.checkInsSentToday + 1
+                    s.lastCheckInMs = now
                 }
             }
         } catch (e: IllegalStateException) {
@@ -131,7 +137,7 @@ class CheckInWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
             val nm = context.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel("checkin", context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT))
-            val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN_CHECK_IN, true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             nm.notify(1, NotificationCompat.Builder(context, "checkin")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentText(context.getString(R.string.notif_text))
