@@ -74,6 +74,22 @@ fun mayPostCheckIn(
 }
 
 /**
+ * The gate (FR-14, FR-21) and the notification in one place, so an emulator test can drive it with a chosen clock (TC-FR-21-04).
+ * A check-in counts toward the daily cap and the minimum gap only if it was really shown (no notification permission = not shown).
+ */
+internal fun postCheckInIfAllowed(context: Context, s: AppSettings, estimate: StateEstimate, localNow: LocalDateTime, nowMs: Long): Boolean {
+    val salah = salahTimes(localNow.toLocalDate(), s.city, asr = s.asr)
+    val allowed = mayPostCheckIn(
+        estimate, localNow, nowMs, s.checkInsSentToday, salah,
+        s.quietStart, s.quietEnd, s.paused, s.quietAfterSafetyUntil, s.lastCheckInMs,
+    )
+    if (!allowed || !CheckInWorker.post(context)) return false
+    s.checkInsSentToday = s.checkInsSentToday + 1
+    s.lastCheckInMs = nowMs
+    return true
+}
+
+/**
  * Every 15 minutes: collect sensing (T-M5-003), estimate the latest feature window, post a neutral check-in if allowed.
  * If Usage Access was declined, sensing writes nothing and no passive estimate is produced (AC-FR-02).
  */
@@ -108,17 +124,7 @@ class CheckInWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                     s.checkInDay = today
                     s.checkInsSentToday = 0
                 }
-                val salah = salahTimes(LocalDate.now(), s.city, asr = s.asr)
-                val localNow = LocalDateTime.now()
-                if (mayPostCheckIn(
-                        estimate, localNow, now, s.checkInsSentToday, salah,
-                        s.quietStart, s.quietEnd, s.paused, s.quietAfterSafetyUntil, s.lastCheckInMs,
-                    )
-                ) {
-                    post(applicationContext)
-                    s.checkInsSentToday = s.checkInsSentToday + 1
-                    s.lastCheckInMs = now
-                }
+                postCheckInIfAllowed(applicationContext, s, estimate, LocalDateTime.now(), now)
             }
         } catch (e: IllegalStateException) {
             return Result.retry() // store closed by a delete-all during this run
@@ -133,8 +139,8 @@ class CheckInWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         )
 
         /** Posts the check-in: a question, no feeling named, private on the lock screen (TH-06). */
-        fun post(context: Context) {
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        fun post(context: Context): Boolean {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
             val nm = context.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel("checkin", context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT))
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN_CHECK_IN, true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -145,6 +151,7 @@ class CheckInWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build())
+            return true
         }
     }
 }
