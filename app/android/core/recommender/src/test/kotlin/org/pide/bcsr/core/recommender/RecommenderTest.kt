@@ -52,4 +52,10 @@ class RecommenderTest {
         val r = Recommender(Random(8)).recommend("CS-03", "restless", now, listOf(Candidate("A", setOf("CS-03"), true)), emptyMap())!!
         assertEquals("You said you feel restless, and it is evening.", r.why)
     }
+
+    /** A skipped context claims nothing the user did not say. */
+    @Test fun whyWithoutWordsStatesOnlyTheTime() {
+        val r = Recommender(Random(8)).recommend("CS-01", "", now, listOf(Candidate("A", setOf("CS-01"), true)), emptyMap())!!
+        assertEquals("It is evening.", r.why)
+    }
 }

@@ -122,6 +122,10 @@ class AppSettings(private val store: BcsrStore) {
     var sensingConsented: Boolean
         get() = store.setting("sensing_consent") == "1"
         set(v) = store.putSetting("sensing_consent", if (v) "1" else "0")
+    /** When the last check-in notification was posted (AC-FR-14: no new one within [MIN_GAP_MINUTES]). */
+    var lastCheckInMs: Long
+        get() = store.setting("checkin_last")?.toLongOrNull() ?: 0L
+        set(v) = store.putSetting("checkin_last", v.toString())
     var checkInDay: String
         get() = store.setting("checkin_day") ?: ""
         set(v) = store.putSetting("checkin_day", v)

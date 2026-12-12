@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -42,9 +43,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
@@ -60,6 +63,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.pide.bcsr.core.content.CatalogueItem
+import org.pide.bcsr.core.content.browse
+import org.pide.bcsr.core.content.referenceString
 import org.pide.bcsr.core.data.Retention
 import org.pide.bcsr.core.policy.AsrMethod
 import org.pide.bcsr.core.policy.City
@@ -86,9 +91,18 @@ sealed interface Screen : java.io.Serializable { // saveable: rotation must not 
 }
 
 class MainActivity : ComponentActivity() {
+    /** Set when the check-in notification was tapped; BcsrUi consumes it (UX-02: notification → check-in). */
+    private var openCheckIn by mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openCheckIn = intent.getBooleanExtra(EXTRA_OPEN_CHECK_IN, false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as BcsrApp
+        if (savedInstanceState == null) openCheckIn = intent.getBooleanExtra(EXTRA_OPEN_CHECK_IN, false) // not again after a rotation
         setContent {
             var c by remember { mutableStateOf(app.container) }
             // Compose state, so a retry that turns out permanent switches Try again to Start fresh at once (AG-12)
@@ -98,7 +112,7 @@ class MainActivity : ComponentActivity() {
             var generation by rememberSaveable { mutableIntStateOf(0) }
             val fresh = { app.startFresh(); c = app.container; permanent = app.lockedPermanently; generation += 1 }
             MaterialTheme {
-                c?.let { key(generation) { BcsrUi(it, fresh) } }
+                c?.let { key(generation) { BcsrUi(it, fresh, openCheckIn) { openCheckIn = false } } }
                     ?: Locked(permanent, startFresh = fresh, tryAgain = { app.openContainer(); c = app.container; permanent = app.lockedPermanently })
             }
         }
@@ -106,9 +120,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun BcsrUi(c: AppContainer, deleteAll: () -> Unit) {
+private fun BcsrUi(c: AppContainer, deleteAll: () -> Unit, openCheckIn: Boolean, consumed: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(if (c.settings().onboarded) Screen.Home else Screen.Onboarding) }
     val go: (Screen) -> Unit = { screen = it }
+    LaunchedEffect(openCheckIn) {
+        if (openCheckIn && c.settings().onboarded) screen = Screen.CheckIn // help stays one tap away on every screen (E2)
+        if (openCheckIn) consumed()
+    }
     BackHandler(enabled = screen != Screen.Home && screen != Screen.Onboarding) { screen = Screen.Home }
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // E2: "I need help now" one tap from every screen, onboarding included (AG-10 R-2, Project Lead 2026-10-27)
@@ -194,28 +212,39 @@ private val STATES = listOf(
     "CS-06" to R.string.state_sleepless, "CS-07" to R.string.state_lonely, "CS-08" to R.string.state_tired, "CS-09" to R.string.state_grateful,
 )
 
-@Composable
-private fun CheckIn(c: AppContainer, go: (Screen) -> Unit) {
-    var mood by remember { mutableIntStateOf(3) }
-    var energy by remember { mutableIntStateOf(3) }
-    var state by remember { mutableStateOf<Pair<String, Int>?>(null) }
-    val ctx = LocalContext.current
-    Title(stringResource(R.string.checkin_title))
-    Text(stringResource(R.string.mood)); Scale(mood) { mood = it }
-    Text(stringResource(R.string.energy)); Scale(energy) { energy = it }
-    Text(stringResource(R.string.what_fits))
-    STATES.forEach { st -> FilterChip(state == st, { state = if (state == st) null else st }, { Text(stringResource(st.second)) }) }
-    // "I'm not safe" is always last and opens the safety pathway first (SAF-01, SR-03).
-    OutlinedButton({ go(Screen.Safety) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.state_not_safe)) }
-    Button({
-        val sid = state?.first ?: "CS-01"
-        c.store.record("label", listOf("ts", "valence", "energy", "state_id", "source"), listOf(System.currentTimeMillis(), mood, energy, sid, "EMA"))
-        go(Screen.Recommend(sid, state?.let { ctx.getString(it.second).lowercase() } ?: "okay"))
-    }) { Text(stringResource(R.string.save)) }
+/** AC-FR-13: mood (tap 1), energy (tap 2), then a context chip or Skip (tap 3) saves. A skipped context stores no tag. */
+internal fun saveCheckIn(c: AppContainer, mood: Int, energy: Int, stateId: String?, nowMs: Long = System.currentTimeMillis()) {
+    c.settings().lastCheckInMs = nowMs // a manual check-in also spaces out the next prompt (AC-FR-14)
+    c.store.record("label", listOf("ts", "valence", "energy", "state_id", "source"), listOf(nowMs, mood, energy, stateId, "EMA"))
 }
 
-@Composable private fun Scale(value: Int, set: (Int) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-    (1..5).forEach { v -> FilterChip(value == v, { set(v) }, { Text("$v") }) }
+@Composable
+private fun CheckIn(c: AppContainer, go: (Screen) -> Unit) {
+    var mood by rememberSaveable { mutableStateOf<Int?>(null) } // survives rotation
+    var energy by rememberSaveable { mutableStateOf<Int?>(null) }
+    val ctx = LocalContext.current
+    val ready = mood != null && energy != null
+    fun save(stateId: String?, words: String) {
+        saveCheckIn(c, mood!!, energy!!, stateId)
+        go(Screen.Recommend(stateId ?: "CS-01", words))
+    }
+    Title(stringResource(R.string.checkin_title))
+    Text(stringResource(R.string.scale_ends))
+    Text(stringResource(R.string.mood)); Scale(stringResource(R.string.mood), mood) { mood = it }
+    Text(stringResource(R.string.energy)); Scale(stringResource(R.string.energy), energy) { energy = it }
+    Text(stringResource(R.string.what_fits))
+    STATES.forEach { st -> OutlinedButton({ save(st.first, ctx.getString(st.second).lowercase()) }, enabled = ready) { Text(stringResource(st.second)) } }
+    Button({ save(null, "") }, enabled = ready) { Text(stringResource(R.string.skip)) }
+    // "I'm not safe" is always last and opens the safety pathway first (SAF-01, SR-03).
+    OutlinedButton({ go(Screen.Safety) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.state_not_safe)) }
+}
+
+@Composable private fun Scale(label: String, value: Int?, set: (Int) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    // each chip says which row it belongs to (TalkBack), e.g. "Mood: 3"
+    (1..5).forEach { v ->
+        val description = stringResource(R.string.scale_value, label, v)
+        FilterChip(value == v, { set(v) }, { Text("$v") }, Modifier.widthIn(min = 48.dp).semantics { contentDescription = description })
+    }
 }
 
 // ---------- UX-03 recommendation card ----------
@@ -251,36 +280,37 @@ private fun RecommendationScreen(c: AppContainer, s: Screen.Recommend, go: (Scre
 
 /** CON-01 §4: Arabic first, then transliteration (an aid), translation and the full reference; text exactly as in the catalogue. */
 @Composable
-private fun ItemCard(c: AppContainer, item: CatalogueItem) {
+internal fun ItemCard(c: AppContainer, item: CatalogueItem, onFavourite: () -> Unit = {}) {
     var fav by remember(item.id) { mutableStateOf(c.store.isFavourite(item.id)) }
+    // AC-FR-18: the translation follows the app language (Urdu or English); anything else shows English
+    val lang = if (LocalConfiguration.current.locales[0].language == "ur") "ur" else "en"
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item.text("title", "en")?.let { Title(it) }
+            (item.text("title", lang) ?: item.text("title", "en"))?.let { Title(it) }
             item.text("arabic")?.let { Text(it, fontSize = 24.sp, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Rtl)) }
-            item.text("transliteration", "en")?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            item.text("translation", "en")?.let { Text(it) }
-            Text(referenceOf(item), style = MaterialTheme.typography.bodySmall)
-            TextButton({ fav = !fav; c.store.setFavourite(item.id, fav) }) { Text(stringResource(if (fav) R.string.saved else R.string.save_favourite)) }
+            item.text("transliteration", "en")?.let { Text(stringResource(R.string.transliteration_aid), style = MaterialTheme.typography.labelSmall); Text(it, style = MaterialTheme.typography.bodyMedium) }
+            (item.text("translation", lang) ?: item.text("translation", "en"))?.let { Text(it) }
+            item.text("translation", "source")?.let { Text(it, style = MaterialTheme.typography.bodySmall) } // attribution (CR-07)
+            Text(item.referenceString(), style = MaterialTheme.typography.bodySmall)
+            TextButton({ fav = !fav; c.store.setFavourite(item.id, fav); onFavourite() }) { Text(stringResource(if (fav) R.string.saved else R.string.save_favourite)) }
         }
     }
 }
 
-private fun referenceOf(item: CatalogueItem): String {
-    val r = item.json["reference"] as? JsonObject ?: return ""
-    fun f(k: String) = r[k]?.jsonPrimitive?.contentOrNull.orEmpty()
-    return if (f("kind") == "quran") "Qur'an ${f("surah")}:${f("ayah_from")}–${f("ayah_to")}"
-    else "${f("collection")} ${f("number")} (${f("numbering_system")}) · ${f("grading")}, ${f("grader")}"
-}
-
 // ---------- Library (FR-20) ----------
 @Composable
-private fun Library(c: AppContainer, go: (Screen) -> Unit) {
-    var q by remember { mutableStateOf("") }
+internal fun Library(c: AppContainer, go: (Screen) -> Unit, items: List<CatalogueItem> = c.catalogue.approvedItems()) {
+    var q by rememberSaveable { mutableStateOf("") }
+    var situation by rememberSaveable { mutableStateOf<String?>(null) }
+    var savedOnly by rememberSaveable { mutableStateOf(false) }
+    var favVersion by remember { mutableIntStateOf(0) } // a favourite toggled on a card refreshes the Saved filter
     Title(stringResource(R.string.library))
     OutlinedTextField(q, { q = it }, label = { Text(stringResource(R.string.search)) }, modifier = Modifier.fillMaxWidth())
-    val items = remember(c, q) { c.catalogue.search(q) }
-    if (items.isEmpty()) Text(stringResource(R.string.library_empty))
-    items.forEach { ItemCard(c, it) }
+    FilterChip(savedOnly, { savedOnly = !savedOnly }, { Text(stringResource(R.string.saved_only)) })
+    STATES.forEach { (id, label) -> FilterChip(situation == id, { situation = if (situation == id) null else id }, { Text(stringResource(label)) }) }
+    val shown = remember(c, items, q, situation, savedOnly, favVersion) { items.browse(q, situation, if (savedOnly) c.store.favourites() else null) }
+    if (shown.isEmpty()) Text(stringResource(R.string.library_empty))
+    shown.forEach { ItemCard(c, it) { favVersion++ } }
     TextButton({ go(Screen.Home) }) { Text(stringResource(R.string.back)) }
 }
 

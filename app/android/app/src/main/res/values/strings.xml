@@ -47,6 +47,9 @@
     <string name="state_grateful">Grateful</string>
     <string name="state_not_safe">I\'m not safe / I might hurt myself</string>
     <string name="save">Save</string>
+    <string name="skip">Skip</string>
+    <string name="scale_value">%1$s: %2$d of 5</string>
+    <string name="scale_ends">1 is the lowest, 5 is the highest.</string>
 
     <!-- UX-03 recommendation -->
     <string name="no_item">No verified du\'a is available for this yet. The catalogue grows as each item is checked by a scholar.</string>
@@ -55,6 +58,8 @@
     <string name="why">Why am I seeing this?</string>
     <string name="save_favourite">Save</string>
     <string name="saved">Saved</string>
+    <string name="saved_only">Saved items</string>
+    <string name="transliteration_aid">Transliteration (an aid for reading)</string>
     <string name="search">Search</string>
     <string name="library_empty">No verified items yet.</string>
     <string name="back">Back</string>

@@ -55,7 +55,7 @@ class PrivacyUiTest {
             compose.onNodeWithText(s(R.string.how_am_i)).assertIsDisplayed()
             assertTrue(!app.container!!.settings().sensingConsented) // AC-FR-02: no sensing
             compose.onNodeWithText(s(R.string.how_am_i)).performClick()
-            compose.onNodeWithText(s(R.string.save)).performScrollTo().performClick()
+            compose.skipCheckIn(app)
             compose.onNodeWithText(s(R.string.no_item)).assertIsDisplayed() // check-in completes; empty approved catalogue
         }
     }

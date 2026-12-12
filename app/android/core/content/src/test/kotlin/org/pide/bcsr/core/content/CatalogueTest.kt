@@ -65,7 +65,36 @@ class CatalogueTest {
         assertTrue(repo.approvedItems().isEmpty()) // no bundle yet → nothing to show
         repo.offer(bundle, sig)
         assertEquals(listOf("DUA-9001"), repo.approvedItemsFor("CS-02").map { it.id })
-        assertEquals(listOf("DUA-9001"), repo.search("fixture a").map { it.id })
+        assertEquals(listOf("DUA-9001"), repo.browse("fixture a").map { it.id })
         assertNull(repo.approvedItems().firstOrNull { !it.approved })
+    }
+
+    private fun item(id: String, state: String, en: String, ur: String, ref: String) = Json.parseToJsonElement(
+        """{"id":"$id","states":["$state"],"title":{"en":"$en","ur":"$ur"},"reference":$ref,"verification":{"status":"approved"}}""",
+    ).let { o -> CatalogueItem(id, setOf(state), "approved", o as kotlinx.serialization.json.JsonObject) }
+
+    /** AC-FR-20: browse by situation, search an English or Urdu title word, and list favourites. Placeholder titles only. */
+    @Test fun browseBySituationSearchAndFavourites() {
+        val a = item("DUA-1", "CS-02", "Placeholder one", "نمونہ ایک", """{"kind":"quran","surah":1,"ayah_from":1,"ayah_to":1}""")
+        val b = item("DUA-2", "CS-06", "Placeholder two", "نمونہ دو", """{"kind":"quran","surah":1,"ayah_from":1,"ayah_to":1}""")
+        val all = listOf(a, b)
+        assertEquals(listOf("DUA-1", "DUA-2"), all.browse().map { it.id })
+        assertEquals(listOf("DUA-2"), all.browse(stateId = "CS-06").map { it.id })
+        assertEquals(listOf("DUA-2"), all.browse("TWO").map { it.id }) // English, any case
+        assertEquals(listOf("DUA-1"), all.browse("ایک").map { it.id }) // Urdu
+        assertEquals(listOf("DUA-1"), all.browse(favourites = setOf("DUA-1")).map { it.id })
+        assertTrue(all.browse("one", stateId = "CS-06").isEmpty()) // filters combine
+        assertTrue(all.browse(favourites = emptySet()).isEmpty())
+    }
+
+    /** AC-FR-18: the reference string is built from the catalogue fields without changing them. */
+    @Test fun referenceStringFollowsCatalogueFields() {
+        fun ref(r: String) = item("X", "CS-02", "t", "t", r).referenceString()
+        assertEquals("Qur'an 2:255", ref("""{"kind":"quran","surah":2,"ayah_from":255,"ayah_to":255}"""))
+        assertEquals("Qur'an 2:255–257", ref("""{"kind":"quran","surah":2,"ayah_from":255,"ayah_to":257}"""))
+        assertEquals(
+            "Placeholder 12 (numbering) · sahih, Grader",
+            ref("""{"kind":"hadith","collection":"Placeholder","number":"12","numbering_system":"numbering","grading":"sahih","grader":"Grader"}"""),
+        )
     }
 }
