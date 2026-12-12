@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Urdu safety copy from SAF-01 §4 (signed by the Project Lead). Check with a native speaker before release.
-     Other strings fall back to English until T-M5-020 delivers reviewed Urdu copy. -->
+     T-M5-020 first slice: every other string below is an agent DRAFT, not reviewed Urdu. It needs a native-speaker
+     check, and the state words (state_*) must be replaced by words from the interviews (T-M1-003) before release. -->
 <resources>
     <string name="not_medical">BCSR کوئی طبی یا کاؤنسلنگ سروس نہیں ہے۔</string>
     <string name="safety_heading">آپ کو یہ اکیلے برداشت نہیں کرنا۔</string>
@@ -21,4 +22,86 @@
     <string name="state_not_safe">میں محفوظ نہیں / مجھے خود کو نقصان پہنچانے کا خطرہ ہے</string>
     <string name="export_failed">ایکسپورٹ مکمل نہیں ہوا۔ براہِ کرم دوبارہ کوشش کریں۔</string>
     <string name="cancel">منسوخ کریں</string>
+    <!-- T-M5-020 draft: UX-01 onboarding (native-speaker check open) -->
+    <string name="welcome_title">یاد کا ایک لمحہ</string>
+    <string name="welcome_body">BCSR نرمی سے آپ کا حال پوچھتا ہے اور قرآن اور صحیح حدیث سے تصدیق شدہ دعائیں اور اذکار تجویز کرتا ہے۔</string>
+    <string name="how_title">یہ کیسے کام کرتا ہے</string>
+    <string name="how_body">BCSR آپ سے پوچھتا ہے کہ آپ کیسے ہیں، یہ نہیں بتاتا کہ آپ کیا محسوس کر رہے ہیں۔ یہ کبھی پیغامات، آپ کی لکھی ہوئی چیزیں یا آپ کی اسکرین پر موجود مواد نہیں پڑھتا۔ سب کچھ آپ کے فون پر رہتا ہے۔</string>
+    <string name="notif_title">نرم یاد دہانیاں</string>
+    <string name="notif_body">BCSR وقتاً فوقتاً ایک مختصر چیک اِن بھیج سکتا ہے۔ یہ خاموش اوقات یا نماز کے اوقات کے دوران کبھی نہیں بھیجتا، اور لاک اسکرین پر کبھی کسی احساس کا نام نہیں لیتا۔ یاد دہانیاں تبھی آتی ہیں جب آپ اگلے مرحلے میں ایپ کے استعمال کے اوقات کی اجازت بھی دیں۔</string>
+    <string name="usage_title">ایپ کے استعمال کے اوقات</string>
+    <string name="usage_body">BCSR یہ ریکارڈ کرتا ہے کہ آپ کی اسکرین کب آن اور آف ہوتی ہے، آپ کب فون کھولتے ہیں، اور آپ کس قسم کی ایپس کب استعمال کرتے ہیں۔ ہر ایپ کو اس کے نام کے بجائے ایک کوڈ شدہ شناخت کے طور پر رکھا جاتا ہے۔ اس سے BCSR کو ایسے لمحات پہچاننے میں مدد ملتی ہے جب کوئی دعا مفید ہو سکتی ہے۔ یہ کبھی پیغامات، آپ کی لکھی ہوئی چیزیں یا آپ کی اسکرین پر موجود مواد نہیں پڑھتا، اور سب کچھ اسی فون پر رہتا ہے۔ “اجازت دیں” آپ کے فون کی سیٹنگز کھولتا ہے، جہاں آپ BCSR کے لیے Usage Access آن کرتے ہیں۔ اگر آپ “ابھی نہیں” چنتے ہیں تو آپ خود چیک اِن کر سکتے ہیں، مگر BCSR چیک اِن کی یاد دہانیاں نہیں بھیجے گا۔</string>
+    <string name="allow">اجازت دیں</string>
+    <string name="not_now">ابھی نہیں</string>
+    <string name="next">آگے</string>
+    <string name="city_title">آپ کا شہر (نماز کے اوقات کے لیے)</string>
+    <string name="city_body">BCSR آپ کا مقام استعمال نہیں کرتا۔ قریب ترین شہر چنیں۔</string>
+    <string name="asr_title">عصر کا وقت</string>
+    <string name="asr_standard">معیاری</string>
+    <string name="asr_hanafi">حنفی</string>
+    <string name="quiet_title">خاموش اوقات</string>
+    <string name="research_title">تحقیق میں شراکت</string>
+    <string name="research_body">اس ورژن میں تحقیق میں شراکت دستیاب نہیں ہے۔ کچھ بھی آپ کے فون سے باہر نہیں جاتا۔</string>
+    <string name="start">شروع کریں</string>
+
+    <!-- T-M5-020 draft: home -->
+    <string name="how_am_i">میرا حال کیسا ہے؟</string>
+    <string name="library">دعاؤں کی لائبریری</string>
+    <string name="privacy">رازداری</string>
+
+    <!-- T-M5-020 draft: UX-02 check-in. state_* are placeholders: replace with the interview state words (T-M1-003). -->
+    <string name="checkin_title">آپ کیسے ہیں؟</string>
+    <string name="mood">مزاج</string>
+    <string name="energy">توانائی</string>
+    <string name="what_fits">کون سی کیفیت زیادہ قریب ہے؟ (اختیاری)</string>
+    <string name="state_worry">فکرمند</string>
+    <string name="state_restless">بے چین</string>
+    <string name="state_low">اداس</string>
+    <string name="state_angry">غصہ</string>
+    <string name="state_sleepless">نیند نہیں آ رہی</string>
+    <string name="state_lonely">تنہا</string>
+    <string name="state_tired">تھکن</string>
+    <string name="state_grateful">شکر گزار</string>
+    <string name="save">محفوظ کریں</string>
+    <string name="skip">چھوڑیں</string>
+    <string name="scale_value">%1$s: 5 میں سے %2$d</string>
+    <string name="scale_ends">1 سب سے کم اور 5 سب سے زیادہ ہے۔</string>
+
+    <!-- T-M5-020 draft: UX-03 recommendation and library -->
+    <string name="no_item">ابھی اس کے لیے کوئی تصدیق شدہ دعا دستیاب نہیں۔ جیسے جیسے ہر آئٹم کی عالم سے تصدیق ہوتی ہے، فہرست بڑھتی جاتی ہے۔</string>
+    <string name="helpful">مفید</string>
+    <string name="not_relevant">متعلق نہیں</string>
+    <string name="why">مجھے یہ کیوں دکھایا جا رہا ہے؟</string>
+    <string name="save_favourite">محفوظ کریں</string>
+    <string name="saved">محفوظ شدہ</string>
+    <string name="saved_only">محفوظ شدہ آئٹمز</string>
+    <string name="transliteration_aid">نقل حرفی (پڑھنے میں مدد کے لیے)</string>
+    <string name="search">تلاش</string>
+    <string name="library_empty">ابھی کوئی تصدیق شدہ آئٹم نہیں۔</string>
+    <string name="back">واپس</string>
+    <string name="yes">جی ہاں</string>
+    <string name="no">نہیں</string>
+
+    <!-- T-M5-020 draft: about and credits -->
+    <string name="about">BCSR کے بارے میں</string>
+    <string name="about_version">ورژن %1$s</string>
+    <string name="credits">کریڈٹس</string>
+    <string name="credit_tanzil">قرآن کا متن: تنزیل پراجیکٹ (tanzil.net)، اس کے لائسنس کے تحت، بغیر کسی تبدیلی کے اور حوالے کے ساتھ۔</string>
+    <string name="licences">اوپن سورس لائسنس</string>
+
+    <!-- T-M5-020 draft: UX-05 privacy -->
+    <string name="what_we_store">ہم کیا محفوظ کرتے ہیں</string>
+    <string name="kept_raw">30 دن تک رکھا جاتا ہے</string>
+    <string name="kept_derived">90 دن تک رکھا جاتا ہے</string>
+    <string name="kept_until">آپ کے حذف کرنے تک رکھا جاتا ہے</string>
+    <string name="pause">سینسنگ اور یاد دہانیاں روکیں</string>
+    <string name="export">میرا ڈیٹا ایکسپورٹ کریں</string>
+    <string name="delete_all">سب کچھ حذف کریں</string>
+    <string name="delete_confirm1">اس سے اس فون پر موجود ہر ریکارڈ، سیٹنگ اور محفوظ شدہ آئٹم حذف ہو جائے گا۔ یہ واپس نہیں ہو سکتا۔</string>
+    <string name="delete_confirm2">تصدیق کے لیے DELETE لکھیں</string>
+    <string name="continue_">جاری رکھیں</string>
+
+    <!-- T-M5-020 draft: check-in notification (TH-06: no feeling named) -->
+    <string name="notif_channel">چیک اِن</string>
+    <string name="notif_text">اپنے لیے ایک لمحہ؟ آپ کیسے ہیں؟</string>
 </resources>
