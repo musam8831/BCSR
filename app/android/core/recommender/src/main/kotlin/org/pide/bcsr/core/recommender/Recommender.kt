@@ -33,7 +33,9 @@ class Recommender(private val rng: Random = Random(), private val noRepeat: Dura
         }
         if (eligible.isEmpty()) return null
         val best = eligible.maxBy { c -> arm(stateId, c.id).let { sampleBeta(it[0], it[1]) } }
-        return Recommendation(best.id, "You said you feel $stateWords, and it is ${partOfDay(now)}.")
+        // no words = the user named no feeling (skipped context): state only the time, never "You said" (NFR-08)
+        val why = if (stateWords.isBlank()) "It is ${partOfDay(now)}." else "You said you feel $stateWords, and it is ${partOfDay(now)}."
+        return Recommendation(best.id, why)
     }
 
     fun feedback(stateId: String, itemId: String, f: Feedback) {

@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -97,6 +98,26 @@ class CheckInUiTest {
         assertEquals(listOf("3", "3", "", "EMA"), labelRows(app).single().split(",").drop(1))
     }
 
+    /** Mood and energy picked before a rotation are still picked after it (AG-12 should-fix). */
+    @Test fun selectionSurvivesRecreate() {
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            compose.onNodeWithText(s(R.string.how_am_i)).performClick()
+            chip(R.string.mood, 4).performClick()
+            chip(R.string.energy, 2).performClick()
+            sc.recreate()
+            compose.onNodeWithText(s(R.string.skip)).assertIsEnabled()
+        }
+    }
+
+    /** singleTop: a notification tapped while the app is open arrives through onNewIntent. */
+    @Test fun notificationWhileOpenShowsCheckIn() {
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            compose.onNodeWithText(s(R.string.how_am_i)).assertIsDisplayed()
+            sc.onActivity { it.startActivity(Intent(app, MainActivity::class.java).putExtra(EXTRA_OPEN_CHECK_IN, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            compose.onNodeWithText(s(R.string.checkin_title)).assertIsDisplayed()
+        }
+    }
+
     /** UX-02: the notification opens the check-in, not Home. */
     @Test fun notificationIntentOpensCheckIn() {
         val intent = Intent(app, MainActivity::class.java).putExtra(EXTRA_OPEN_CHECK_IN, true)
@@ -150,7 +171,7 @@ class LibraryUiTest {
         compose.onNodeWithText("Title one").assertIsDisplayed(); compose.onNodeWithText("Title two").assertDoesNotExist()
         compose.onNodeWithText(s(R.string.save_favourite)).performClick() // favourite DUA-1
         assertEquals(setOf("DUA-1"), app.container!!.store.favourites())
-        app.openContainer() // a new container reads the store from disk, as after a restart
+        app.openContainer() // reads the store from disk again; same process, so a restart is only approximated (T-M5-014 for a real one)
         assertEquals(setOf("DUA-1"), app.container!!.store.favourites())
     }
 

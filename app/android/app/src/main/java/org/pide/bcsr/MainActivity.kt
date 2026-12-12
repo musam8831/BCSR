@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -212,13 +213,15 @@ private val STATES = listOf(
 )
 
 /** AC-FR-13: mood (tap 1), energy (tap 2), then a context chip or Skip (tap 3) saves. A skipped context stores no tag. */
-internal fun saveCheckIn(c: AppContainer, mood: Int, energy: Int, stateId: String?, nowMs: Long = System.currentTimeMillis()) =
+internal fun saveCheckIn(c: AppContainer, mood: Int, energy: Int, stateId: String?, nowMs: Long = System.currentTimeMillis()) {
+    c.settings().lastCheckInMs = nowMs // a manual check-in also spaces out the next prompt (AC-FR-14)
     c.store.record("label", listOf("ts", "valence", "energy", "state_id", "source"), listOf(nowMs, mood, energy, stateId, "EMA"))
+}
 
 @Composable
 private fun CheckIn(c: AppContainer, go: (Screen) -> Unit) {
-    var mood by remember { mutableStateOf<Int?>(null) }
-    var energy by remember { mutableStateOf<Int?>(null) }
+    var mood by rememberSaveable { mutableStateOf<Int?>(null) } // survives rotation
+    var energy by rememberSaveable { mutableStateOf<Int?>(null) }
     val ctx = LocalContext.current
     val ready = mood != null && energy != null
     fun save(stateId: String?, words: String) {
@@ -226,11 +229,12 @@ private fun CheckIn(c: AppContainer, go: (Screen) -> Unit) {
         go(Screen.Recommend(stateId ?: "CS-01", words))
     }
     Title(stringResource(R.string.checkin_title))
+    Text(stringResource(R.string.scale_ends))
     Text(stringResource(R.string.mood)); Scale(stringResource(R.string.mood), mood) { mood = it }
     Text(stringResource(R.string.energy)); Scale(stringResource(R.string.energy), energy) { energy = it }
     Text(stringResource(R.string.what_fits))
     STATES.forEach { st -> OutlinedButton({ save(st.first, ctx.getString(st.second).lowercase()) }, enabled = ready) { Text(stringResource(st.second)) } }
-    Button({ save(null, "okay") }, enabled = ready) { Text(stringResource(R.string.skip)) }
+    Button({ save(null, "") }, enabled = ready) { Text(stringResource(R.string.skip)) }
     // "I'm not safe" is always last and opens the safety pathway first (SAF-01, SR-03).
     OutlinedButton({ go(Screen.Safety) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.state_not_safe)) }
 }
@@ -239,7 +243,7 @@ private fun CheckIn(c: AppContainer, go: (Screen) -> Unit) {
     // each chip says which row it belongs to (TalkBack), e.g. "Mood: 3"
     (1..5).forEach { v ->
         val description = stringResource(R.string.scale_value, label, v)
-        FilterChip(value == v, { set(v) }, { Text("$v") }, Modifier.semantics { contentDescription = description })
+        FilterChip(value == v, { set(v) }, { Text("$v") }, Modifier.widthIn(min = 48.dp).semantics { contentDescription = description })
     }
 }
 
@@ -296,9 +300,9 @@ internal fun ItemCard(c: AppContainer, item: CatalogueItem, onFavourite: () -> U
 // ---------- Library (FR-20) ----------
 @Composable
 internal fun Library(c: AppContainer, go: (Screen) -> Unit, items: List<CatalogueItem> = c.catalogue.approvedItems()) {
-    var q by remember { mutableStateOf("") }
-    var situation by remember { mutableStateOf<String?>(null) }
-    var savedOnly by remember { mutableStateOf(false) }
+    var q by rememberSaveable { mutableStateOf("") }
+    var situation by rememberSaveable { mutableStateOf<String?>(null) }
+    var savedOnly by rememberSaveable { mutableStateOf(false) }
     var favVersion by remember { mutableIntStateOf(0) } // a favourite toggled on a card refreshes the Saved filter
     Title(stringResource(R.string.library))
     OutlinedTextField(q, { q = it }, label = { Text(stringResource(R.string.search)) }, modifier = Modifier.fillMaxWidth())
