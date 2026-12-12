@@ -3,6 +3,7 @@ package org.pide.bcsr
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -35,6 +36,8 @@ class QuietGateUiTest {
         app.startFresh()
         InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
         nm.cancelAll()
+        // positive control: without the permission every "silent" assertion below would pass for the wrong reason
+        assertEquals(PackageManager.PERMISSION_GRANTED, app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS))
     }
 
     @After fun clean() {
@@ -44,6 +47,12 @@ class QuietGateUiTest {
 
     private fun tryPost(at: java.time.LocalDateTime) =
         postCheckInIfAllowed(app, app.container!!.settings(), worry, at, System.currentTimeMillis())
+
+    /** notify() posts asynchronously, so wait briefly (up to 2 s) for the expected count before reading. */
+    private fun shown(count: Int): Array<android.service.notification.StatusBarNotification> {
+        repeat(20) { if (nm.activeNotifications.size >= count) return nm.activeNotifications; Thread.sleep(100) }
+        return nm.activeNotifications
+    }
 
     private fun assertSilentAt(at: java.time.LocalDateTime) {
         assertFalse("posted at $at", tryPost(at))
@@ -62,18 +71,19 @@ class QuietGateUiTest {
             assertSilentAt(day.atTime(t)) // at the call
             assertSilentAt(day.atTime(t).plusMinutes(10)) // inside the 15-minute buffer after it
             assertSilentAt(day.atTime(t).minusMinutes(10)) // and before it
+            assertSilentAt(day.atTime(t).plusMinutes(14)) // just inside the buffer edge
         }
     }
 
     @Test fun freeTimePostsOneNeutralCheckIn() {
         val free = day.atTime(LocalTime.of(10, 0)) // after sunrise and before Dhuhr in every season
         assertTrue(tryPost(free))
-        val n = nm.activeNotifications.single().notification
+        val n = shown(1).single().notification
         assertEquals(app.getString(R.string.notif_text), n.extras.getString(Notification.EXTRA_TEXT)) // a question, no feeling named
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
         assertEquals(1, app.container!!.settings().checkInsSentToday)
         assertFalse(tryPost(free.plusMinutes(1))) // the minimum gap now holds the next one back
-        assertEquals(1, nm.activeNotifications.size)
+        assertEquals(1, shown(1).size)
     }
 
     @Test fun dailyCapShowsNothingMore() {
