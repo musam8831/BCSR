@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
             // delete-all builds a new container (AC-FR-25) and bumps the generation, so key() resets screen state to onboarding.
             // A saveable number, not the container, so screen state also survives process death (AG-16 on PR #35, R-1).
             var generation by rememberSaveable { mutableIntStateOf(0) }
-            val fresh = { app.startFresh(); c = app.container; permanent = app.lockedPermanently; generation += 1 }
+            val fresh = { app.startFresh(); if (app.deleteIncomplete) Toast.makeText(this, R.string.delete_incomplete, Toast.LENGTH_LONG).show(); c = app.container; permanent = app.lockedPermanently; generation += 1 }
             MaterialTheme {
                 c?.let { key(generation) { BcsrUi(it, fresh, openCheckIn) { openCheckIn = false } } }
                     ?: Locked(permanent, startFresh = fresh, tryAgain = { app.openContainer(); c = app.container; permanent = app.lockedPermanently })

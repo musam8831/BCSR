@@ -97,6 +97,7 @@
     <string name="pause">سینسنگ اور یاد دہانیاں روکیں</string>
     <string name="export">میرا ڈیٹا ایکسپورٹ کریں</string>
     <string name="delete_all">سب کچھ حذف کریں</string>
+    <string name="delete_incomplete">ہو سکتا ہے کچھ ڈیٹا حذف نہ ہوا ہو۔ براہِ کرم دوبارہ کوشش کریں۔</string>
     <string name="delete_confirm1">اس سے اس فون پر موجود ہر ریکارڈ، سیٹنگ اور محفوظ شدہ آئٹم حذف ہو جائے گا۔ یہ واپس نہیں ہو سکتا۔</string>
     <string name="delete_confirm2">تصدیق کے لیے DELETE لکھیں</string>
     <string name="continue_">جاری رکھیں</string>

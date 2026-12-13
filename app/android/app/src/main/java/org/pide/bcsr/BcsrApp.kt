@@ -20,6 +20,8 @@ class BcsrApp : Application() {
         private set
     /** Why [container] is null: true = the data can never be read (offer start fresh), false = try again. */
     var lockedPermanently = false
+    /** True if the last [startFresh] could not remove everything (S-13); the UI says so. */
+    var deleteIncomplete = false
         private set
 
     override fun onCreate() {
@@ -43,7 +45,9 @@ class BcsrApp : Application() {
 
     /** Delete-all from the Privacy Center or "start fresh" from the locked screen, then an empty store (or Locked). */
     fun startFresh() {
-        runCatching { BcsrStore.deleteEverything(this, container?.store) } // a broken Keystore must not crash here either
+        // a broken Keystore must not crash here either; a failure is logged and shown to the user (S-13)
+        deleteIncomplete = runCatching { BcsrStore.deleteEverything(this, container?.store) }
+            .onFailure { Log.w("BcsrApp", "delete-all incomplete", it) }.isFailure
         openContainer()
     }
 }

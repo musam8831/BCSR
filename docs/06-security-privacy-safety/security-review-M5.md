@@ -97,3 +97,22 @@ The backend (part 3) is still pending T-M5-012. This part makes no backend findi
 
 **Sign-off (part 2).** SN-01 and SN-02 are fixed in the T-M5-013 PR, pending AG-16 review. SN-04 is fixed. SN-03 is scheduled with AG-11 and T-M5-014. Tech Lead acceptance of SN-03 is still open. T-M5-019 stays In Progress until part 3 (backend, T-M5-012).
 
+
+## Part 2b — changes since part 2 (T-M5-019, 2026-12-13)
+
+**Scope.** Code merged after part 2 (2026-12-09): the Usage Access disclosure and pause (T-M5-009), the check-in, minimum gap, notification intent, favourites and library browse (T-M5-010), the one posting function (T-M5-008), and the Urdu strings (T-M5-020). Files: `CheckIns.kt`, `BcsrApp.kt`, `MainActivity.kt`, `AndroidManifest.xml`, `BcsrStore.kt` (`favourites`, `deleteEverything`), `Catalogue.kt` (`browse`). Written by AG-11; this part is the review of that code, by reading it. The author does not sign it off (AG-16 reviews).
+
+**Threats checked.** TH-01, TH-06, TH-09, TH-10, TH-17, and AC-SR-03 (help one tap away).
+
+| ID | Severity | Area | Finding | Resolution |
+|---|---|---|---|---|
+| D-01 | Low | App (spoofing, AC-SR-03) | `MainActivity` is exported (it is the launcher), so any app can start it with `open_check_in = true` and move the user from any screen, including the safety screen, to the check-in. It reads one boolean and nothing else; no data is read or written by the intent, and the help button stays one tap away on every screen. | **Open: accept** (Tech Lead). A non-exported trampoline would remove it but adds a component for no data risk. Revisit if the intent ever carries data. |
+| D-02 | Low | Notification (TH-06) | Checked, no change needed: the check-in is `VISIBILITY_PRIVATE` with a neutral text, the `PendingIntent` is explicit and `FLAG_IMMUTABLE`, and a notification is counted only if shown. Gate-checked (TC-PR-04 / TH-06). | **Sound.** |
+| D-03 | Info | Export (TH-09, FR-25) | The new settings `checkin_last`, `checkin_day`, `checkin_sent` are included in the export. They hold only the user's own notification times and counts, and no key or salt. `safety_count`, `safety_until` and `pkg_salt` stay excluded. | **Sound.** |
+| D-04 | Info | Store (injection) | `favourites()` and `setFavourite` use constant SQL and bound parameters; `browse` filters in memory. Nothing from the intent or the search box reaches SQL. | **Sound.** |
+| S-13 | Low | Delete-all (AC-FR-25) | `startFresh` swallowed a delete-all failure. If a database or key file would not delete, the UI still went to a fresh state and the user believed everything was gone. | **Fixed (this PR).** `deleteEverything` now removes the Keystore key even if a file stays (the data is then unreadable), then throws if any database, key or export file remains. `startFresh` records it in `BcsrApp.deleteIncomplete`, logs it, and the UI shows "Some data may not have been deleted. Please try again." (new `delete_incomplete`, en and a draft ur). Not unit-tested: forcing a file delete to fail needs a device; the happy path is `EncryptionTest.deleteEverythingEmptiesTheStore`. The copy is new user-facing text: AG-12 should check it with T-M5-020. |
+| S-11 (rest) | Low | App (availability) | Still open: the check-in label insert, the recommendation read and insert, feedback, favourites, the pause switch and delete-all still run on the main thread. T-M5-003 closed without moving them. | **Open: Tech Lead to accept or schedule.** Recommend accepting until T-M5-014 measures real stalls. |
+
+**Checked and found sound.** No new permission and no INTERNET permission in any merged manifest (gate check passes). The worker still collects only with consent, Usage Access and not paused. No Qur'an or Hadith text appears in the new strings. Urdu copy has no feeling words in `notif_text` (TH-06 gate).
+
+**Sign-off (part 2b).** D-01 and S-11 (rest) wait for the Tech Lead. S-13 is fixed pending AG-16 review. T-M5-019 stays In Progress until part 3 (backend, T-M5-012).
