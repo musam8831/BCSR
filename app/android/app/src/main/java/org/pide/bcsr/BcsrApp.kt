@@ -20,6 +20,7 @@ class BcsrApp : Application() {
         private set
     /** Why [container] is null: true = the data can never be read (offer start fresh), false = try again. */
     var lockedPermanently = false
+        private set
     /** True if the last [startFresh] could not remove everything (S-13); the UI says so. */
     var deleteIncomplete = false
         private set

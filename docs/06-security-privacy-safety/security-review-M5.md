@@ -115,4 +115,4 @@ The backend (part 3) is still pending T-M5-012. This part makes no backend findi
 
 **Checked and found sound.** No new permission and no INTERNET permission in any merged manifest (gate check passes). The worker still collects only with consent, Usage Access and not paused. No Qur'an or Hadith text appears in the new strings. Urdu copy has no feeling words in `notif_text` (TH-06 gate).
 
-**Sign-off (part 2b).** D-01 and S-11 (rest) wait for the Tech Lead. S-13 is fixed pending AG-16 review. T-M5-019 stays In Progress until part 3 (backend, T-M5-012).
+**Sign-off (part 2b).** D-01 and S-11 (rest) wait for the Tech Lead. S-13 is fixed. AG-16 round 1: CHANGES REQUESTED for one slip in the fix (`lockedPermanently` lost its `private set`), corrected in the same PR; AG-16 re-check pending. T-M5-019 stays In Progress until part 3 (backend, T-M5-012).
