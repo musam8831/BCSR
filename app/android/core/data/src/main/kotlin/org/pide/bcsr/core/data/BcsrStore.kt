@@ -126,6 +126,8 @@ class BcsrStore private constructor(private val context: Context, private val db
         /**
          * Delete-all (ARC-04 §3, AC-FR-25): close, delete the database and its journal files, the wrapped passphrase
          * and the Keystore key. Callers also clear their own caches and return to onboarding.
+         * The Keystore key is deleted even if a file would not go (the data is then unreadable); the call then throws
+         * so the caller can say the deletion was incomplete (S-13).
          */
         fun deleteEverything(context: Context, store: BcsrStore?) {
             store?.close()
@@ -134,6 +136,9 @@ class BcsrStore private constructor(private val context: Context, private val db
                 .forEach { it.delete() }
             context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } // before the Keystore step, which can throw
             KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(KEY_ALIAS)
+            val left = listOf(f, File(f.path + "-wal"), File(f.path + "-shm"), File(f.path + "-journal"), File(context.filesDir, WRAPPED_FILE))
+                .filter { it.exists() } + File(context.cacheDir, "export").listFiles().orEmpty() // other cache files are not personal data
+            if (left.isNotEmpty()) throw java.io.IOException("${left.size} file(s) could not be deleted")
         }
 
         private fun passphrase(context: Context): ByteArray {
